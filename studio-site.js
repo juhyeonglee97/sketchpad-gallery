@@ -88,7 +88,7 @@
       renderHeader(); $('#viewP').hidden = false; showWork();
       document.title = row.title + ' · ' + SITE;
       if (!row.access) {
-        K.view({}, '잠긴 곡 · 비밀번호를 넣으면 들어 볼 수 있어요');
+        K.view({}, '잠긴 곡 · 비밀번호를 넣으면 들어 볼 수 있어요'); showWork();
         $('#hist').hidden = true; $('#lockBox').hidden = false; $('#lockMsg').textContent = ''; $('#lockPw').value = '';
         $('#lockStats').textContent = `버전 ${row.versions}개 · 갈래 ${row.branches}개 · 참여 ${row.contributors}명 · ${ago(row.updated_at)} 업데이트`;
         $('#drawer').hidden = true; setTimeout(() => $('#lockPw').focus(), 50);
@@ -169,7 +169,7 @@
     try {
       if (!dataCache.has(vid)) dataCache.set(vid, await A.versionData(vid));
       if (!cur || cur.sel !== vid) return;
-      K.view(dataCache.get(vid), `v${cur.num[vid]} 보는 중 · 고쳐 봐도 저장되지 않아요. 편곡하려면 "이 버전에서 편곡하기"`);
+      K.view(dataCache.get(vid), `v${cur.num[vid]} 보는 중 · 고쳐 봐도 저장되지 않아요. 편곡하려면 "이 버전에서 편곡하기"`); showWork();
     } catch (e) { say(e.message, true); }
   }
   $('#vtree').addEventListener('click', e => { const b = e.target.closest('.vrow'); if (b) selectVersion(b.dataset.id); });
@@ -337,7 +337,7 @@
       const v = await A.commit({ song: w.song, parent: w.base, data, message: $('#cmMsgIn').value.trim(), summary });
       const n = before.length + 1, from = w.vlabel;
       ls.set(WORK, Object.assign(w, { base: v.id, vlabel: 'v' + n })); showWork(); dataCache.set(v.id, data);
-      cm.hidden = true;
+      cm.hidden = true; err.textContent = '';
       say(`v${n}로 저장했어요.` + (branched ? ` ${from}에서 이미 다른 편곡이 이어져 있어서 새 갈래로 갈라졌어요.` : '') + ' "기록 보기"에서 나무 모양으로 볼 수 있어요.');
     } catch (e) { err.textContent = e.message; $('#cmGo').disabled = false; }
   });
