@@ -208,6 +208,7 @@ create policy "likes: add"          on public.likes for insert to authenticated 
 create policy "likes: own delete"   on public.likes for delete to authenticated using (owner = (select auth.uid()));
 
 -- ---------- 웹에서 접근 허용 범위 ----------
+grant usage on schema public to anon, authenticated;
 revoke all on public.song_secrets, public.unlock_attempts from anon, authenticated;
 revoke all on public.songs, public.versions, public.song_members, public.comments, public.likes from anon, authenticated;
 grant select on public.songs, public.versions, public.comments, public.likes, public.song_list to anon, authenticated;
