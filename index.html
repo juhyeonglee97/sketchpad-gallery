@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketchpad 갤러리</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%273%27 fill=%27%23121315%27/%3E%3Crect x=%272%27 y=%279%27 width=%275%27 height=%272%27 fill=%27%23ff5a1f%27/%3E%3Crect x=%277%27 y=%275%27 width=%277%27 height=%272%27 fill=%27%23f5f5f2%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Same plate as the studio: aluminium ground, black ink, one orange key; cards are little piano rolls */
+:root{color-scheme:light dark;
+--bg:light-dark(#e4e3de,#17181a);--plate:light-dark(#f5f5f2,#212226);--ink:light-dark(#121315,#ecebe6);--mut:light-dark(#5c5c57,#a5a59e);
+--edge:light-dark(#cbcac4,#383a3f);--rowW:light-dark(#fcfcfa,#1e1f22);--beat:light-dark(#dcdbd5,#2c2e32);--bar:light-dark(#9a9992,#5c5f66);
+--acc:#ff5a1f;--k1:light-dark(#2f5bd8,#86a0ff);--k2:light-dark(#c2307a,#ff7ab4);--k3:light-dark(#a87400,#f2b63c)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,"Noto Sans KR",system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(2vw,16px)}
+header.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;padding:28px 0 18px}
+header.top .t{flex:1 1 420px}
+h1{font:600 40px/1.05 "Barlow Semi Condensed","Noto Sans KR",sans-serif;letter-spacing:-.01em;margin:0}
+.sub{margin:6px 0 0;color:var(--mut);max-width:60ch}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{height:44px;padding:0 16px;border:1px solid var(--edge);background:var(--plate);border-radius:8px;display:inline-flex;align-items:center;gap:8px;font-weight:500;white-space:nowrap;text-decoration:none}
+.btn:hover{border-color:var(--bar)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{filter:brightness(1.05)}
+.fld{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 10px;border:1px solid var(--edge);border-radius:8px;background:var(--plate)}
+.fld span{font-size:13px;color:var(--mut);white-space:nowrap}
+.fld input{border:0;background:none;width:9em;font-weight:600}
+.fld input::placeholder{font-weight:400;color:var(--mut)}
+.badge{font-size:12px;border-radius:99px;padding:2px 9px;border:1px solid var(--edge);color:var(--mut);white-space:nowrap;vertical-align:middle;margin-left:8px;font-weight:400;font-family:Barlow,"Noto Sans KR",sans-serif;letter-spacing:0}
+.badge.on{border-color:color-mix(in srgb,#1f9d55 60%,var(--edge));color:light-dark(#137a40,#6fdc9c)}
+.badge.err{border-color:var(--acc);color:var(--acc)}
+.note{border:1px dashed var(--bar);border-radius:10px;padding:12px 14px;margin:0 0 16px;font-size:15px;color:var(--mut);background:color-mix(in srgb,var(--plate) 60%,transparent)}
+.note b{color:var(--ink);font-weight:600}
+.err{color:var(--acc)}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:14px}
+.seg{display:inline-flex;border:1px solid var(--edge);border-radius:7px;overflow:hidden;background:var(--plate)}
+.seg button{height:36px;padding:0 14px;border:0;background:none;font-size:14px}
+.seg button+button{border-left:1px solid var(--edge)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--plate)}
+.count{font-size:14px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-bottom:28px}
+.card{display:flex;flex-direction:column;border:1px solid var(--edge);border-radius:10px;background:var(--plate);overflow:hidden;text-decoration:none;color:inherit;transition:border-color .12s}
+.card:hover,.card:focus-visible{border-color:var(--ink)}
+.card canvas{display:block;width:100%;height:92px;background:var(--rowW);border-bottom:1px solid var(--edge)}
+.card .b{padding:10px 12px 12px;display:flex;flex-direction:column;gap:3px;flex:1}
+.card h3{margin:0;font-size:17px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.card .m{font-size:14px;color:var(--mut)}
+.card .f{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .s{display:flex;gap:12px;font-size:14px;margin-top:auto;padding-top:4px;font-variant-numeric:tabular-nums}
+.card .s span:last-child{margin-left:auto;color:var(--mut)}
+.empty{border:1px solid var(--edge);border-radius:10px;background:var(--plate);padding:34px 20px;text-align:center;color:var(--mut);margin-bottom:28px}
+.empty p{margin:0 0 14px}
+footer{border-top:1px solid var(--edge);padding:16px 0 40px;font-size:14px;color:var(--mut)}
+footer details{max-width:80ch}
+footer summary{cursor:pointer;color:var(--ink);font-weight:500;min-height:32px;display:flex;align-items:center}
+footer ol{padding-left:1.3em;margin:8px 0}
+footer li{margin:4px 0}
+footer code{font-size:13px}
+@media(max-width:600px){h1{font-size:32px}header.top{padding-top:18px}.acts{width:100%}.fld{flex:1}.fld input{width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="t">
+      <h1><span id="siteName">Sketchpad 갤러리</span><span class="badge" id="modeBadge"></span></h1>
+      <p class="sub">스튜디오에서 만든 곡을 올리고, 친구 곡을 열어서 들어 보고, 마음에 들면 가져와서 내 버전으로 고쳐 올리는 곳이에요.</p>
+    </div>
+    <div class="acts">
+      <label class="fld"><span>내 닉네임</span><input id="nick" maxlength="30" placeholder="처음 올릴 때 정해요" autocomplete="nickname"></label>
+      <a class="btn go" href="studio.html">스튜디오 열기</a>
+    </div>
+  </header>
+
+  <p class="note" id="demoNote" hidden><b>지금은 데모 모드예요.</b> 올린 곡이 이 브라우저에만 저장돼서 친구에게는 보이지 않아요. config.js에 Supabase 주소와 키를 넣으면 같은 갤러리를 같이 쓰게 돼요. 방법은 README.md에 있어요.</p>
+
+  <div class="tools">
+    <div class="seg" id="sortSeg" role="group" aria-label="정렬"><button data-sort="new" aria-pressed="true">최신순</button><button data-sort="likes" aria-pressed="false">좋아요순</button></div>
+    <span class="count" id="count" role="status"></span>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden><p>아직 올라온 곡이 없어요. 스튜디오에서 곡을 만들고 "사이트에 올리기"를 눌러 보세요.</p><a class="btn go" href="studio.html">스튜디오 열기</a></div>
+
+  <footer>
+    <details>
+      <summary>이 사이트는 이렇게 돌아가요</summary>
+      <ol>
+        <li><b>화면</b>: 이 갤러리(index.html)와 스튜디오(studio.html)는 그냥 파일이에요. Netlify 같은 호스팅이 이 파일들을 그대로 나눠 줄 뿐이고, 소리 합성·노트 편집은 전부 보는 사람의 브라우저 안에서 일어나요.</li>
+        <li><b>서버</b>: 곡·댓글·좋아요는 Supabase(Postgres 데이터베이스)에 저장돼요. 브라우저는 api.js를 거쳐 그 데이터베이스와 직접 주고받아요.</li>
+        <li><b>로그인</b>: 처음 올리거나 댓글을 달 때 브라우저마다 익명 계정이 하나 자동으로 생겨요. 그래서 자기 곡만 지울 수 있고, 남의 곡은 읽기만 할 수 있어요. 이 규칙은 데이터베이스가 직접 지켜요(setup.sql의 Row Level Security).</li>
+      </ol>
+      <p>Grand piano 샘플: Salamander Grand Piano V3, Alexander Holm (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>). 드럼: Versilian Community Sample Library (CC0). 베이스: Karoryfer Black and Blue Basses (CC0).</p>
+    </details>
+  </footer>
+</div>
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="api.js"></script>
+<script>
+(function () {
+  const $ = s => document.querySelector(s), A = window.API, cfg = window.SITE_CONFIG || {};
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ago = t => { const s = (Date.now() - new Date(t)) / 1000; if (s < 60) return '방금'; if (s < 3600) return Math.floor(s / 60) + '분 전'; if (s < 86400) return Math.floor(s / 3600) + '시간 전'; if (s < 86400 * 7) return Math.floor(s / 86400) + '일 전'; return new Date(t).toLocaleDateString('ko-KR', { year: 'numeric', month: 'numeric', day: 'numeric' }); };
+  const name = cfg.siteName || 'Sketchpad 갤러리';
+  $('#siteName').textContent = name; document.title = name;
+  const badge = $('#modeBadge');
+  if (A.mode === 'server') { badge.textContent = '서버 연결됨'; badge.classList.add('on'); }
+  else if (A.mode === 'demo') { badge.textContent = '데모 모드'; $('#demoNote').hidden = false; }
+  else { badge.textContent = '설정 오류'; badge.classList.add('err'); }
+
+  const nick = $('#nick'); nick.value = A.nick();
+  nick.addEventListener('change', () => { const v = nick.value.trim(); if (v) A.setNick(v); nick.value = A.nick(); });
+
+  // 카드 썸네일: 곡 JSON을 작은 piano roll로 그려요 (트랙 색 = 스튜디오와 같음)
+  const probe = document.createElement('i'); probe.hidden = true; document.body.appendChild(probe);
+  function thumb(cv, song) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth || 260, h = cv.clientHeight || 92;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    const g = cv.getContext('2d'); g.scale(dpr, dpr);
+    const col = k => { probe.style.color = `var(${k})`; return getComputedStyle(probe).color; };  // light-dark() 값을 실제 색으로 풀어 줘요
+    const bars = [1, 2, 4, 8].includes(+(song && song.bars)) ? +song.bars : 4, steps = bars * 16, tracks = (song && Array.isArray(song.tracks)) ? song.tracks : [];
+    const notes = []; tracks.slice(0, 3).forEach((t, i) => (t && Array.isArray(t.notes) ? t.notes : []).forEach(n => { if (n && Number.isFinite(+n.p) && +n.s < steps) notes.push([i, +n.p, +n.s, Math.max(1, +n.l || 1)]); }));
+    const dr = song && song.drums && song.drums.steps ? song.drums.steps : {}, drumH = 14, top = 4, rollH = h - drumH - top - 4;
+    g.strokeStyle = col('--beat'); g.lineWidth = 1;
+    for (let b = 1; b < bars; b++) { const x = Math.round(b * 16 / steps * w) + .5; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    if (notes.length) {
+      let lo = Math.min(...notes.map(n => n[1])), hi = Math.max(...notes.map(n => n[1])); if (hi - lo < 12) { const c = (hi + lo) / 2; lo = c - 6; hi = c + 6; }
+      const rowH = Math.max(1.5, rollH / (hi - lo + 1)), K = [col('--k1'), col('--k2'), col('--k3')];
+      for (const [i, p, s, l] of notes) { g.fillStyle = K[i]; g.fillRect(s / steps * w, top + (hi - p) / (hi - lo + 1) * rollH, Math.max(1.5, l / steps * w - 1), Math.max(2.5, Math.min(rowH, 5))); }
+    }
+    g.fillStyle = col('--mut'); const ids = ['kick', 'snare', 'clap', 'chh', 'ohh', 'tom'];
+    ids.forEach((id, r) => (Array.isArray(dr[id]) ? dr[id] : []).forEach(s => { if (s < steps) g.fillRect(s / steps * w + .5, h - drumH + r * 2.2, Math.max(1, w / steps - 1), 1.6); }));
+  }
+
+  let sort = 'new', rows = [];
+  async function load() {
+    $('#count').textContent = '불러오는 중…';
+    try { rows = await A.list(sort); }
+    catch (e) { $('#count').innerHTML = `<span class="err">${esc(e.message)}</span>`; $('#grid').innerHTML = ''; $('#empty').hidden = true; return; }
+    $('#count').textContent = rows.length ? `${rows.length}곡` : '';
+    $('#empty').hidden = rows.length > 0;
+    $('#grid').innerHTML = rows.map((r, i) => `
+      <a class="card" href="studio.html#song=${esc(r.id)}">
+        <canvas data-i="${i}" aria-hidden="true"></canvas>
+        <div class="b">
+          <h3>${esc(r.title)}</h3>
+          <div class="m">${esc(r.author)} · ${ago(r.created_at)}</div>
+          ${r.parent ? `<div class="f">↳ ${esc(r.parent_title || '지워진 곡')}에서 가져옴</div>` : ''}
+          <div class="s"><span>♥ ${r.likes}</span><span>댓글 ${r.comments}</span><span>${esc((r.data && r.data.bpm) || '')} BPM · ${esc((r.data && r.data.bars) || '')}마디</span></div>
+        </div>
+      </a>`).join('');
+    document.querySelectorAll('#grid canvas').forEach(cv => thumb(cv, rows[+cv.dataset.i].data));
+  }
+  $('#sortSeg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.dataset.sort === sort) return;
+    sort = b.dataset.sort; document.querySelectorAll('#sortSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); load();
+  });
+  let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => document.querySelectorAll('#grid canvas').forEach(cv => thumb(cv, rows[+cv.dataset.i].data)), 150); });
+  if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => document.querySelectorAll('#grid canvas').forEach(cv => thumb(cv, rows[+cv.dataset.i].data)));
+  window.addEventListener('pageshow', e => { if (e.persisted) load(); });
+  load();
+})();
+</script>
+</body>
+</html>
