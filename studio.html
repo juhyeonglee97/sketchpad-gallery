@@ -168,7 +168,7 @@ textarea{width:100%;height:220px;border:1px solid var(--edge);border-radius:8px;
 @media(max-width:480px){.tracks{grid-template-columns:minmax(0,1fr)}.pick small{display:none}.mute,.tbtn,.solo{min-width:0;padding:0 7px}.trk{padding-left:8px}.pick{gap:6px}}
 @media(max-width:700px){body.focus .rs{height:max(320px,calc(100svh - 140px))}}
 @media(prefers-reduced-motion:reduce){.ph{transition:none}}
-/* ---- site layer (gallery link, publish, viewing someone's song, comments) ---- */
+/* ---- site layer: gallery link, publishing, locked songs, version history (git-like), arranging, comments ---- */
 .site{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px max(2vw,16px);border-bottom:1px solid var(--edge);background:var(--plate)}
 .site a.home{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 10px;border:1px solid var(--edge);border-radius:7px;color:inherit;text-decoration:none;font-size:14px}
 .site a.home:hover{border-color:var(--bar)}
@@ -178,7 +178,10 @@ textarea{width:100%;height:220px;border:1px solid var(--edge);border-radius:8px;
 .badge.err{border-color:var(--acc);color:var(--acc)}
 .smsg{font-size:14px;color:var(--ink)}
 .smsg.bad{color:var(--acc)}
-.site .fork{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40ch}
+.work{display:inline-flex;align-items:center;gap:8px;font-size:14px;border:1px solid var(--edge);border-radius:99px;padding:3px 4px 3px 12px;background:var(--rowW);max-width:100%}
+.work b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34ch}
+.work a,.lnk{color:var(--mut);font-size:13px;background:none;border:0;padding:4px 6px;text-decoration:underline;text-underline-offset:2px;cursor:pointer;white-space:nowrap}
+.work a:hover,.lnk:hover{color:var(--ink)}
 .btn.pub{background:var(--ink);color:var(--plate);border-color:var(--ink);height:38px}
 .btn.pub:hover{opacity:.9}
 .site,.viewp{flex:none}
@@ -187,11 +190,37 @@ textarea{width:100%;height:220px;border:1px solid var(--edge);border-radius:8px;
 .viewp .bar{border-bottom:0}
 .viewp h2{font-size:17px}
 .viewp .who{font-size:14px;color:var(--mut)}
-.viewp .who a{color:inherit}
+.lk{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;flex:none}
+.lockb{display:inline-flex;align-items:center;gap:4px;font-size:12px;border:1px solid var(--edge);border-radius:99px;padding:1px 8px 1px 6px;color:var(--mut)}
+.lockb.open{color:light-dark(#137a40,#6fdc9c)}
 .sm[aria-pressed=true]{background:var(--ink);color:var(--plate);border-color:var(--ink)}
 .sm.strong{background:var(--ink);color:var(--plate);border-color:var(--ink)}
 .sm.danger{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 50%,var(--edge))}
 .sm.danger.arm{background:var(--acc);color:#fff;border-color:var(--acc)}
+.lockbox{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;align-items:center;padding:14px 16px;border-top:1px solid var(--edge)}
+.lockbox .big{width:34px;height:34px;color:var(--ink)}
+.lockbox p{margin:0;font-size:15px}
+.lockbox .st{color:var(--mut);font-size:14px}
+.lockbox .row{grid-column:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lockbox .row .inp{width:min(260px,100%)}
+.lockbox .msg{grid-column:2}
+.hist{border-top:1px solid var(--edge)}
+.histhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 12px}
+.histhead b{font-weight:600}
+.histhead .st{font-size:13px;color:var(--mut)}
+.vtree{position:relative;max-height:212px;overflow:auto;border-top:1px solid var(--edge)}
+.vtree svg.g{position:absolute;left:0;top:0;pointer-events:none}
+.vrow{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;border:0;border-bottom:1px solid var(--beat);background:none;text-align:left;padding:4px 12px 4px 0;font-size:14px;cursor:pointer;color:inherit}
+.vrow:hover{background:color-mix(in srgb,var(--rowW) 70%,transparent)}
+.vrow.sel{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.vrow .vn{font:600 13px/1 "Barlow Semi Condensed",sans-serif;min-width:2.2em;font-variant-numeric:tabular-nums}
+.vrow .vm{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vrow .vm i{font-style:normal;color:var(--mut)}
+.vrow .vs{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:30ch}
+.vrow .va{font-size:13px;color:var(--mut);white-space:nowrap}
+.tag{font-size:11px;border-radius:99px;padding:1px 7px;border:1px solid var(--edge);color:var(--mut);white-space:nowrap}
+.tag.me{border-color:var(--acc);color:var(--acc)}
+.tag.tip{border-color:var(--bar)}
 .drawer{position:fixed;top:0;right:0;bottom:0;z-index:28;width:min(400px,100vw);background:var(--plate);border-left:1px solid var(--edge);border-top:1px solid var(--edge);border-top-left-radius:10px;box-shadow:-8px 0 24px rgb(0 0 0/.18);display:flex;flex-direction:column}
 .drawer header{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--edge)}
 .drawer header h2{margin:0;font-size:17px;flex:1}
@@ -201,17 +230,18 @@ textarea{width:100%;height:220px;border:1px solid var(--edge);border-radius:8px;
 .clist .c time{font-size:12px;color:var(--mut);margin-left:6px;font-weight:400}
 .clist .c p{margin:0;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
 .clist .empty{color:var(--mut);font-size:14px}
-.forks{padding:8px 14px;border-top:1px solid var(--edge);font-size:14px;color:var(--mut)}
-.forks a{color:var(--ink)}
 .cform{display:grid;gap:8px;padding:12px 14px;border-top:1px solid var(--edge)}
 .cform textarea{height:76px}
-.inp{height:40px;border:1px solid var(--edge);border-radius:8px;background:var(--rowW);padding:0 10px;font-size:15px;width:100%}
+.inp{height:40px;border:1px solid var(--edge);border-radius:8px;background:var(--rowW);padding:0 10px;font-size:16px;width:100%}
 .modal label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.modal label.chk{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px}
 .modal .row2{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .modal .ok{display:grid;gap:8px}
 .modal .ok a{color:var(--ink);overflow-wrap:anywhere}
+.modal .sum{font-size:14px;background:var(--rowW);border:1px solid var(--edge);border-radius:8px;padding:8px 10px;margin:0}
+.modal .hint{font-size:13px;color:var(--mut);margin:0}
 .msg{font-size:14px;color:var(--acc);margin:0;min-height:1.2em}
-@media(max-width:700px){.site{padding:8px 12px}.site .fork{display:none}.smsg{order:9;flex-basis:100%}}
+@media(max-width:700px){.site{padding:8px 12px}.smsg{order:9;flex-basis:100%}.work{order:8}.vrow .vs{display:none}.lockbox{grid-template-columns:1fr}.lockbox .big{display:none}.lockbox .row,.lockbox .msg{grid-column:1}}
 </style>
 </head>
 <body>
@@ -219,7 +249,7 @@ textarea{width:100%;height:220px;border:1px solid var(--edge);border-radius:8px;
   <a class="home" href="index.html"><span aria-hidden="true">←</span> 갤러리</a>
   <span class="name" id="siteName">Sketchpad 갤러리</span>
   <span class="badge" id="modeBadge"></span>
-  <span class="fork" id="forkInfo"></span>
+  <span class="work" id="workInfo" hidden><span>편곡 중 <b id="workTxt"></b></span><a id="workHist" href="#">기록 보기</a><button class="lnk" id="workUnlink" title="연결을 끊으면 다음에 올릴 때 새 곡으로 올라가요">연결 끊기</button></span>
   <span class="smsg" id="siteMsg" role="status"></span>
   <span class="spacer"></span>
   <button class="btn pub" id="pubB">사이트에 올리기</button>
@@ -244,14 +274,25 @@ textarea{width:100%;height:220px;border:1px solid var(--edge);border-radius:8px;
 <section class="pane viewp" id="viewP" hidden aria-label="보고 있는 곡">
   <div class="bar">
     <h2 id="vTitle"></h2>
+    <span class="lockb" id="vLockB" hidden><svg class="lk" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg><span id="vLockT">잠김</span></span>
     <span class="who" id="vWho"></span>
     <span class="spacer"></span>
     <button class="sm" id="vLike" aria-pressed="false">♥ 좋아요 <span id="vLikeN">0</span></button>
     <button class="sm" id="vCmt">댓글 <span id="vCmtN">0</span></button>
     <button class="sm" id="vLink">링크 복사</button>
-    <button class="sm strong" id="vFork">내 작업으로 가져오기</button>
+    <button class="sm" id="vLockSet" hidden>잠금 설정</button>
+    <button class="sm danger" id="vDel" hidden>곡 지우기</button>
     <button class="sm" id="vBack">내 작업으로 돌아가기</button>
-    <button class="sm danger" id="vDel" hidden>내 곡 지우기</button>
+  </div>
+  <form class="lockbox" id="lockBox" hidden autocomplete="off">
+    <svg class="lk big" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>
+    <div><p><b>이 곡은 잠겨 있어요.</b> 올린 사람에게 받은 비밀번호를 넣으면 들어 보고 편곡할 수 있어요.</p><p class="st" id="lockStats"></p></div>
+    <div class="row"><input class="inp" type="password" id="lockPw" placeholder="비밀번호" aria-label="비밀번호" autocomplete="off"><button class="btn pub" id="lockGo">열기</button></div>
+    <p class="msg" id="lockMsg" role="alert"></p>
+  </form>
+  <div class="hist" id="hist" hidden>
+    <div class="histhead"><b>버전 기록</b><span class="st" id="histStats"></span><span class="spacer"></span><span class="st" id="selInfo"></span><button class="sm strong" id="vArr">이 버전에서 편곡하기</button></div>
+    <div class="vtree" id="vtree" role="list" aria-label="버전 목록"></div>
   </div>
 </section>
 
@@ -351,27 +392,50 @@ textarea{width:100%;height:220px;border:1px solid var(--edge);border-radius:8px;
   </div>
 </div>
 <div class="modal" id="pubModal" hidden role="dialog" aria-modal="true" aria-labelledby="pmTitle">
-  <form class="card" id="pubForm">
-    <h2 id="pmTitle">사이트에 올리기</h2>
+  <form class="card" id="pubForm" autocomplete="off">
+    <h2 id="pmTitle">사이트에 새 곡으로 올리기</h2>
     <div id="pmEdit" style="display:grid;gap:12px">
-      <p id="pmWhat"></p>
-      <label>제목<input class="inp" id="pmName" maxlength="80" required autocomplete="off"></label>
-      <label>닉네임 (갤러리에 표시돼요)<input class="inp" id="pmNick" maxlength="30" required autocomplete="nickname"></label>
-      <label id="pmParentL" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="pmParent" checked><span id="pmParentT"></span></label>
+      <p class="hint">지금 스튜디오에 있는 곡이 이 곡의 첫 버전(v1)이 돼요. 이후 나와 다른 사람이 편곡해서 저장하면 버전이 이어지고, 같은 버전에서 여럿이 편곡하면 자동으로 갈래가 나뉘어요.</p>
+      <label>제목<input class="inp" id="pmName" maxlength="80" required></label>
+      <label>닉네임 (갤러리와 버전 기록에 표시돼요)<input class="inp" id="pmNick" maxlength="30" required autocomplete="nickname"></label>
+      <label>메모 (선택)<input class="inp" id="pmMemo" maxlength="200" placeholder="예: 첫 스케치, 후렴 아이디어"></label>
+      <label class="chk"><input type="checkbox" id="pmLock" checked> 비밀번호로 잠그기</label>
+      <label id="pmPwL">비밀번호 (4자 이상, 알려 준 사람만 듣고 편곡할 수 있어요)<input class="inp" type="password" id="pmPw" maxlength="64" autocomplete="new-password"></label>
       <p class="msg" id="pmMsg" role="alert"></p>
       <div class="row2"><button type="button" class="btn" id="pmCancel">취소</button><button type="submit" class="btn pub" id="pmGo">올리기</button></div>
     </div>
     <div class="ok" id="pmOk" hidden>
-      <p>올렸어요. 이 링크를 보내면 친구가 바로 열어서 들어볼 수 있어요.</p>
+      <p id="pmOkT">올렸어요.</p>
       <a id="pmUrl" href="#"></a>
       <div class="row2"><button type="button" class="btn" id="pmCopy">링크 복사</button><a class="btn" href="index.html" style="text-decoration:none">갤러리 보기</a><button type="button" class="btn pub" id="pmClose">계속 작업하기</button></div>
     </div>
   </form>
 </div>
+<div class="modal" id="cmModal" hidden role="dialog" aria-modal="true" aria-labelledby="cmTitle">
+  <form class="card" id="cmForm" autocomplete="off" style="display:grid;gap:12px">
+    <h2 id="cmTitle">새 버전 저장</h2>
+    <p class="hint" id="cmBase"></p>
+    <p class="sum" id="cmSum">변경 내용을 계산하는 중…</p>
+    <label>무엇을 바꿨나요? (선택, 버전 기록에 남아요)<input class="inp" id="cmMsgIn" maxlength="200" placeholder="예: 베이스 리듬을 셔플로 바꿈"></label>
+    <label id="cmNickL">닉네임<input class="inp" id="cmNick" maxlength="30" autocomplete="nickname"></label>
+    <p class="msg" id="cmErr" role="alert"></p>
+    <div class="row2"><button type="button" class="lnk" id="cmAsNew">새 곡으로 따로 올리기</button><span class="spacer" style="flex:1"></span><button type="button" class="btn" id="cmCancel">취소</button><button type="submit" class="btn pub" id="cmGo">저장</button></div>
+  </form>
+</div>
+<div class="modal" id="lkModal" hidden role="dialog" aria-modal="true" aria-labelledby="lkTitle">
+  <form class="card" id="lkForm" autocomplete="off" style="display:grid;gap:12px">
+    <h2 id="lkTitle">잠금 설정</h2>
+    <label class="chk"><input type="radio" name="lk" id="lkOpen" value="open"> 누구나 듣고 편곡할 수 있게 공개</label>
+    <label class="chk"><input type="radio" name="lk" id="lkLock" value="lock"> 비밀번호로 잠그기</label>
+    <label id="lkPwL">새 비밀번호 (4자 이상)<input class="inp" type="password" id="lkPw" maxlength="64" autocomplete="new-password"></label>
+    <p class="hint">비밀번호를 바꿔도 이미 비밀번호로 들어온 사람은 계속 볼 수 있어요.</p>
+    <p class="msg" id="lkErr" role="alert"></p>
+    <div class="row2"><button type="button" class="btn" id="lkCancel">취소</button><button type="submit" class="btn pub" id="lkGo">저장</button></div>
+  </form>
+</div>
 <aside class="drawer" id="drawer" hidden aria-label="댓글">
   <header><h2>댓글</h2><button class="sm" id="dClose">닫기</button></header>
   <div class="clist" id="clist"></div>
-  <div class="forks" id="forks" hidden></div>
   <form class="cform" id="cform">
     <input class="inp" id="cNick" maxlength="30" placeholder="닉네임" autocomplete="nickname" hidden>
     <textarea id="cBody" maxlength="1000" placeholder="이 곡에 대한 생각을 남겨 주세요" aria-label="댓글 내용"></textarea>
@@ -486,7 +550,7 @@ function redo(){if(!fut.length)return;hist.push(snap());S=JSON.parse(fut.pop());
 function syncUndo(){$('#undo').disabled=!hist.length;$('#redo').disabled=!fut.length;}
 /* ---------- persistence: this browser always, plus the viewer's private cloud copy (data/users/<id>/song) when signed in ---------- */
 const TAB=Math.random().toString(36).slice(2),BKEY='note-sketchpad-backup';
-let viewing=false; /* true while a song from the site is open: edits are not saved until you take it as your own */
+let viewing=false; /* true while a song from the site is open: edits are not saved until you arrange from it */
 let localT=0,hadLocal=false,quiet=false,cloudRef=null,cloudOn=false,cloudBusy=false,cloudDirty=false,cloudTimer=0,remoteSeen=0,pendingRemote=null;
 function readLocal(){try{const s=localStorage.getItem(KEY);if(!s)return null;const o=JSON.parse(s);return o&&o.v===2?o:{v:2,song:o,updated:0};}catch(e){return null;}}
 function writeLocal(){if(viewing)return;try{localStorage.setItem(KEY,JSON.stringify({v:2,song:S,updated:localT}));}catch(e){}}
@@ -1397,10 +1461,11 @@ if(/debug/.test(location.search))window.__nsp={get S(){return S;},get ctx(){retu
 
 window.SKETCH={
   get:()=>JSON.parse(snap()),
+  norm:o=>normalize(o),
   isViewing:()=>viewing,
   setStatus:m=>setSync(m),
   note:m=>note(m),
-  view(song){viewing=true;S=normalize(song);hist.length=0;fut.length=0;afterLoad();setSync('사이트의 곡을 보는 중 · 고쳐 봐도 내 작업에는 저장되지 않아요');},
+  view(song,msg){viewing=true;S=normalize(song);hist.length=0;fut.length=0;afterLoad();setSync(msg||'사이트의 곡을 보는 중 · 고쳐 봐도 내 작업에는 저장되지 않아요');},
   leave(){viewing=false;const L=readLocal();S=normalize(L&&L.song?L.song:demo());localT=L?num(L.updated,0):0;hist.length=0;fut.length=0;afterLoad();setSync('이 브라우저에 자동 저장돼요');},
   adopt(){const L=readLocal(),had=!!(L&&L.song);if(had)backup(L.song,'browser');viewing=false;localT=Date.now();writeLocal();hist.length=0;fut.length=0;syncUndo();setSync('이 브라우저에 자동 저장돼요');return had;}
 };
