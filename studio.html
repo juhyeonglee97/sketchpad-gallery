@@ -1630,13 +1630,20 @@ function aiDrums(x,a,b,pre,sd,T,sens){
   out.chh=[...hs].sort((x,y)=>x-y);
   return out;
 }
+/* the model ships as one JSON file with its weights inline (base64), so it can be served from anywhere that serves .json */
+async function aiModel(L){
+  const res=await fetch(AIM);if(!res.ok)throw new Error('load');const j=await res.json();
+  const bin=Uint8Array.from(atob(j.weightData64),c=>c.charCodeAt(0));
+  return L.tf.loadGraphModel(L.tf.io.fromMemory({modelTopology:j.modelTopology,weightSpecs:j.weightsManifest[0].weights,weightData:bin.buffer,format:j.format,generatedBy:j.generatedBy,convertedBy:j.convertedBy,signature:j.signature}));
+}
 /* Basic Pitch output for one audio window, cached so changing sensitivity or mode is instant */
 async function aiPitch(seg,key,onP){
   if(AI.raw.has(key))return AI.raw.get(key);
   const L=await aiLib();onP(0,'모델 준비 중…');await L.tf.ready();
-  if(!AI.bp)AI.bp=new L.BasicPitch(AIM);
+  if(!AI.bp){const m=aiModel(L);m.catch(()=>{AI.bp=null;});AI.bp=new L.BasicPitch(m);}
   const F=[],O=[],C=[];
-  await AI.bp.evaluateModel(seg,(f,o,c)=>{F.push(...f);O.push(...o);C.push(...c);},p=>onP(p,'음 찾는 중…'));
+  try{await AI.bp.evaluateModel(seg,(f,o,c)=>{F.push(...f);O.push(...o);C.push(...c);},p=>onP(p,'음 찾는 중…'));}
+  catch(e){if(/load|fetch|JSON|Failed/i.test(String(e&&e.message))){AI.bp=null;throw new Error('load');}throw e;}
   const r={F,O,C,L};AI.raw.set(key,r);return r;
 }
 /* Basic Pitch events → 16th-grid notes.
