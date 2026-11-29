@@ -51,6 +51,22 @@ h1{font:600 32px/1.05 "Barlow Semi Condensed","Noto Sans KR",sans-serif;letter-s
 #status:empty{display:none}
 .sync{margin:2px 0 0;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.3em}
 .modal{position:fixed;inset:0;z-index:30;background:rgb(0 0 0/.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal .card.ai{max-width:620px;max-height:calc(100vh - 32px);overflow:auto}
+.ai .af{display:grid;gap:4px;font-size:13px;color:var(--mut);min-width:0}
+.ai .af>span{font-weight:600}
+.ai .af select,.ai .af input[type=number],.ai .af input[type=text]{height:36px;border:1px solid var(--edge);border-radius:6px;background:var(--bg);color:var(--ink);font-size:15px;padding:0 8px;min-width:0}
+.ai .af input[type=file]{font-size:14px;color:var(--ink)}
+.ai .ag{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.ai .ai-in{display:flex;gap:6px;align-items:center;min-width:0}
+.ai .ai-in input[type=number]{width:5.2em}.ai .ai-in input[type=text]{flex:1;width:0}
+.ai .ai-in input[type=range]{flex:1;min-width:0;accent-color:var(--ink)}.ai .ai-in output{font-size:14px;color:var(--ink);white-space:nowrap}
+.ai .aiinfo{font-size:13px;color:var(--ink);min-height:0}.ai .aiinfo:empty{display:none}
+.ai .aihint{font-size:13px}
+.ai .aiprog{height:6px;border-radius:3px;background:var(--edge);overflow:hidden}.ai .aiprog>div{height:100%;width:0;background:var(--acc);transition:width .2s}
+.ai .aimsg{font-size:14px;color:var(--ink);min-height:1.4em}.ai .aimsg.bad{color:light-dark(#b3261e,#ff8a80)}
+.ai .ai-act{display:flex;justify-content:flex-end;gap:8px;align-items:center}
+.ai .aigo{background:var(--acc);border-color:var(--acc);color:#121315;font-weight:700}.ai .aigo:disabled{opacity:.45}
+@media(max-width:560px){.ai .ag{grid-template-columns:minmax(0,1fr)}}
 .modal .card{background:var(--plate);color:var(--ink);border-radius:12px;max-width:520px;width:100%;padding:20px;display:grid;gap:12px}
 .modal h2{margin:0;font-size:20px}
 .modal p{margin:0;color:var(--mut);font-size:15px}
@@ -337,6 +353,7 @@ textarea{width:100%;height:220px;border:1px solid var(--edge);border-radius:8px;
     <button class="sm" id="clearT">Keys 비우기</button>
     <button class="sm" id="clearAll">전체 비우기</button>
     <button class="sm" id="demoB">예시 곡 불러오기</button>
+    <button class="sm" id="aiB" title="음원 파일에서 음을 찾아 트랙에 넣어요">오디오에서 노트 뽑기</button>
   </div>
   <div class="bar selbar">
     <span class="lab" id="rngInfo"></span>
@@ -382,7 +399,7 @@ textarea{width:100%;height:220px;border:1px solid var(--edge);border-radius:8px;
     <span>선택 후 <kbd>Delete</kbd> 삭제, 화살표로 이동</span>
     <span>터치: 탭으로 추가·삭제</span>
   </div>
-  <p class="credit">Grand piano 샘플: Salamander Grand Piano V3, Alexander Holm (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>). 드럼 샘플: Versilian Community Sample Library (CC0). 베이스 샘플: Karoryfer Black and Blue Basses (CC0).</p>
+  <p class="credit">Grand piano 샘플: Salamander Grand Piano V3, Alexander Holm (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>). 드럼 샘플: Versilian Community Sample Library (CC0). 베이스 샘플: Karoryfer Black and Blue Basses (CC0). 오디오→노트: Basic Pitch, Spotify (<a href="vendor/LICENSE-basic-pitch.txt">Apache-2.0</a>).</p>
   <details id="jd">
     <summary>노트 데이터 (JSON) 보기·붙여넣기</summary>
     <div class="jbox">
@@ -398,6 +415,26 @@ textarea{width:100%;height:220px;border:1px solid var(--edge);border-radius:8px;
     <h2 id="smTitle">어느 곡을 쓸까요?</h2>
     <p>이 브라우저에 저장된 곡과 내 계정(클라우드)에 저장된 곡이 달라요. 고르지 않은 쪽은 백업으로 남겨 두고, JSON 패널의 "백업 불러오기"로 다시 꺼낼 수 있어요.</p>
     <div class="choices"><button class="btn" id="smLocal"></button><button class="btn" id="smCloud"></button></div>
+  </div>
+</div>
+<div class="modal" id="aiModal" hidden role="dialog" aria-modal="true" aria-labelledby="aiTitle">
+  <div class="card ai">
+    <h2 id="aiTitle">오디오에서 노트 뽑기</h2>
+    <p>음원 파일에서 음을 찾아 고른 트랙에 넣어요. 파일은 이 브라우저 안에서만 분석하고 어디에도 올라가지 않아요.</p>
+    <label class="af"><span>파일</span><input type="file" id="aiFile" accept="audio/*,video/mp4,.mp3,.wav,.m4a,.ogg,.flac,.mp4"></label>
+    <p class="aiinfo" id="aiInfo"></p>
+    <div class="ag">
+      <label class="af"><span>넣을 곳</span><select id="aiTo"></select></label>
+      <label class="af" id="aiModeL"><span>음 방식</span><select id="aiMode"><option value="mono">멜로디 (한 번에 한 음)</option><option value="poly">화음 (여러 음 동시에)</option></select></label>
+      <div class="af"><span>BPM</span><div class="ai-in"><input id="aiBpm" type="number" min="40" max="220" step="1" aria-label="BPM"><button class="sm" id="aiHalf" type="button" title="절반으로">½</button><button class="sm" id="aiDbl" type="button" title="두 배로">×2</button><button class="sm" id="aiDet" type="button">원곡에서 찾기</button></div></div>
+      <div class="af"><span>원곡 시작 위치</span><div class="ai-in"><input id="aiStart" type="text" inputmode="decimal" placeholder="0:00.0" aria-label="원곡 시작 위치"><button class="sm" id="aiPrev" type="button" title="한 박 앞으로">−1박</button><button class="sm" id="aiNext" type="button" title="한 박 뒤로">+1박</button></div></div>
+      <label class="af"><span>가져올 길이</span><select id="aiBars"></select></label>
+      <label class="af"><span>감도</span><div class="ai-in"><input id="aiSens" type="range" min="0" max="100" value="50" aria-label="감도"><output id="aiSensO">보통</output></div></label>
+    </div>
+    <p class="aihint" id="aiHint"></p>
+    <div class="aiprog" id="aiProgW" hidden><div id="aiProg"></div></div>
+    <p class="aimsg" id="aiMsg" role="status"></p>
+    <div class="ai-act"><button class="sm" id="aiClose" type="button">닫기</button><button class="btn aigo" id="aiGo" type="button" disabled>노트 넣기</button></div>
   </div>
 </div>
 <div class="modal" id="pubModal" hidden role="dialog" aria-modal="true" aria-labelledby="pmTitle">
@@ -1261,6 +1298,7 @@ ds.addEventListener('scroll',()=>{if(rs.scrollLeft!==ds.scrollLeft)rs.scrollLeft
 
 /* keyboard */
 document.addEventListener('keydown',e=>{
+  if(!$('#aiModal').hidden){if(e.key==='Escape')aiClose();return;}
   const tg=e.target;if(tg&&tg.closest&&tg.closest('input,select,textarea'))return;
   const k=e.key,mod=e.ctrlKey||e.metaKey;
   if(e.code==='Space'){e.preventDefault();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();e.shiftKey?stop():toggle();return;}
@@ -1494,6 +1532,217 @@ $('#japply').addEventListener('click',()=>{
   const n=S.tracks.reduce((a,t)=>a+t.notes.length,0);jmsg(`적용했어요. 노트 ${n}개, ${S.bars}마디.`);
 });
 
+/* ---------- audio → notes. Everything runs in this browser: the file is decoded, analysed and dropped here, never uploaded.
+   Pitched tracks use Spotify's Basic Pitch (Apache-2.0, TensorFlow.js, loaded on first use).
+   Drums use a small onset detector (kick / snare / hat by frequency band). BPM and beat phase come from an onset envelope. */
+const AIL='vendor/basic-pitch.js',AIM='vendor/basic-pitch-model.json',ASR=22050,AHOP=256,AFPS=ASR/AHOP;
+const AI={pcm:null,dur:0,id:0,lib:null,bp:null,raw:new Map(),tempo:null,busy:false,info:''};
+const midiHz=m=>440*2**((m-69)/12);
+const parseSec=txt=>{const t=String(txt||'').trim().replace(/초$/,'');if(!t)return 0;let m=t.match(/^(\d+):(\d{1,2}(?:\.\d+)?)$/);if(m)return +m[1]*60+ +m[2];m=t.match(/^\d+(?:\.\d+)?$/);return m?+t:NaN;};
+function aiLib(){
+  if(AI.lib)return AI.lib;
+  AI.lib=new Promise((res,rej)=>{if(window.BasicPitchLib)return res(window.BasicPitchLib);const s=document.createElement('script');s.src=AIL;s.onload=()=>window.BasicPitchLib?res(window.BasicPitchLib):rej(new Error('lib'));s.onerror=()=>rej(new Error('load'));document.head.appendChild(s);});
+  AI.lib.catch(()=>{AI.lib=null;});
+  return AI.lib;
+}
+/* decode at 22.05 kHz (the browser resamples) and fold to mono */
+async function aiDecode(file){
+  const ab=await file.arrayBuffer(),oc=new OfflineAudioContext(1,1,ASR);
+  const b=await oc.decodeAudioData(ab);
+  const n=b.length,x=new Float32Array(n);
+  for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)x[i]+=d[i]/b.numberOfChannels;}
+  return {x,chs:b.numberOfChannels};
+}
+/* real-input radix-2 FFT magnitude, N=1024 */
+const FN=1024,FW=new Float32Array(FN).map((_,i)=>.5-.5*Math.cos(2*Math.PI*i/FN));
+const FREV=(()=>{const r=new Uint16Array(FN);for(let i=0,j=0;i<FN;i++){r[i]=j;let b=FN>>1;while(j&b){j^=b;b>>=1;}j|=b;}return r;})();
+const FCOS=new Float32Array(FN/2).map((_,i)=>Math.cos(2*Math.PI*i/FN)),FSIN=new Float32Array(FN/2).map((_,i)=>-Math.sin(2*Math.PI*i/FN));
+function fftMag(x,off,out){
+  const re=new Float32Array(FN),im=new Float32Array(FN);
+  for(let i=0;i<FN;i++){const k=off+i;re[FREV[i]]=(k>=0&&k<x.length?x[k]:0)*FW[i];}
+  for(let size=2;size<=FN;size<<=1){const h=size>>1,st=FN/size;for(let i=0;i<FN;i+=size)for(let j=0;j<h;j++){const c=FCOS[j*st],s=FSIN[j*st],a=i+j,b=a+h,tr=re[b]*c-im[b]*s,ti=re[b]*s+im[b]*c;re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti;}}
+  for(let k=0;k<=FN/2;k++)out[k]=Math.hypot(re[k],im[k]);
+}
+/* band-limited spectral flux, one value per 256-sample hop; frame t is centred on sample t*256.
+   log flux finds onsets at any level; linear flux (lin) compares how much energy each band really gained */
+function fluxBands(x,a,b,bands,lin){
+  const nf=Math.max(0,Math.floor((b-a)/AHOP)),out=bands.map(()=>new Float32Array(nf));
+  let prev=new Float32Array(FN/2+1),cur=new Float32Array(FN/2+1);
+  const bins=bands.map(([lo,hi])=>[Math.max(1,Math.round(lo*FN/ASR)),Math.min(FN/2,Math.round(hi*FN/ASR))]);
+  const cmp=v=>{for(let k=0;k<v.length;k++)v[k]=lin?v[k]:Math.log1p(100*v[k]);};
+  fftMag(x,a-AHOP-FN/2,prev);cmp(prev);
+  for(let t=0;t<nf;t++){fftMag(x,a+t*AHOP-FN/2,cur);cmp(cur);bins.forEach(([l,h],j)=>{let s=0;for(let k=l;k<=h;k++){const d=cur[k]-prev[k];if(d>0)s+=d;}out[j][t]=s/(h-l+1);});const tmp=prev;prev=cur;cur=tmp;}
+  return out;
+}
+const pct=(a,q)=>{const s=Float32Array.from(a).sort();return s.length?s[Math.min(s.length-1,Math.floor(q*s.length))]:0;};
+function peaks(env,delta,minGap){
+  const n=env.length,sc=pct(env,.99)||1,e=Float32Array.from(env,v=>v/sc),W=22,out=[];
+  for(let i=1;i<n-1;i++){
+    if(e[i]<delta)continue;let ok=true;for(let k=Math.max(0,i-3);k<=Math.min(n-1,i+3);k++)if(e[k]>e[i]){ok=false;break;}if(!ok)continue;
+    let m=0,c=0;for(let k=Math.max(0,i-W);k<=Math.min(n-1,i+W);k++){m+=e[k];c++;}m/=c;
+    if(e[i]<m+delta)continue;
+    if(out.length&&i-out[out.length-1].i<minGap){if(e[i]>out[out.length-1].v)out[out.length-1]={i,v:e[i]};continue;}
+    out.push({i,v:e[i]});
+  }
+  return out;
+}
+/* tempo + beat phase from the whole file.
+   envelope = kick band + snare band + everything (each scaled to its own peaks, square-root compressed) so neither busy hats nor loud kicks decide alone;
+   each tempo is scored on its beat, two beats, a bar and the half beat, with a soft preference for 120 BPM */
+function aiTempo(x){
+  const raw=fluxBands(x,0,x.length,[[30,300],[1000,4000],[30,8000]]),n=raw[0].length,M=Math.round(AFPS),sc=raw.map(e=>pct(e,.99)||1);
+  const e0=Float32Array.from(raw[0],(v,i)=>Math.sqrt(v/sc[0]+raw[1][i]/sc[1]+.5*raw[2][i]/sc[2]));
+  const env=new Float32Array(n);{const cs=new Float64Array(n+1);for(let i=0;i<n;i++)cs[i+1]=cs[i]+e0[i];for(let i=0;i<n;i++){const a=Math.max(0,i-M),b=Math.min(n,i+M+1);env[i]=Math.max(0,e0[i]-(cs[b]-cs[a])/(b-a));}}
+  const LM=Math.ceil(4*60*AFPS/50)+2,r=new Float64Array(LM+2);
+  for(let L=1;L<=LM+1&&L<n;L++){let s=0;for(let i=0;i+L<n;i++)s+=env[i]*env[i+L];r[L]=s/(n-L);}
+  const R=f=>{const i=Math.floor(f),u=f-i;return i+1<r.length?r[i]*(1-u)+r[i+1]*u:0;};
+  let bpmRaw=120,bs=-1;
+  for(let t=500;t<=2000;t++){const bpm=t/10,L=60*AFPS/bpm,v=(R(L)+R(2*L)+.5*R(4*L)+.5*R(L/2))*Math.exp(-.5*(Math.log2(bpm/120)/.9)**2);if(v>bs){bs=v;bpmRaw=bpm;}}
+  const bpm=Math.round(bpmRaw),P=60*AFPS/bpm;
+  const at=f=>{const i=Math.floor(f),u=f-i;return i+1<n?env[i]*(1-u)+env[i+1]*u:0;};
+  let ph=0,ps=-1;for(let f=0;f<P;f+=.25){let s=0;for(let k=f;k<n;k+=P)s+=at(k);if(s>ps){ps=s;ph=f;}}
+  return {bpm,bpmRaw,beat0:ph/AFPS};
+}
+/* drums: find hits on a combined onset envelope, then label each hit from its band profile.
+   kick = 40–120 Hz dominant · snare = 150–300 Hz body or a 1–4 kHz / 7–10.5 kHz ratio well above the typical hat · hat = 7–10.5 kHz without a snare */
+function aiDrums(x,a,b,pre,sd,T,sens){
+  const BD=[[40,120],[150,300],[1000,4000],[7000,10500]],lg=fluxBands(x,a,b,BD),raw=fluxBands(x,a,b,BD,true),n=raw[0].length,out={kick:[],snare:[],chh:[]};
+  if(!n)return out;
+  const nz=arr=>{const sc=arr.map(e=>pct(e,.99)),fl=.15*Math.max(...sc);return arr.map((e,j)=>Float32Array.from(e,v=>v/Math.max(sc[j],fl)));};
+  const G=nz(lg),[Lo,Bo,Mi,Hi]=nz(raw);
+  const env=Float32Array.from(G[0],(v,i)=>v+G[1][i]+G[2][i]+G[3][i]),tau=.45-.2*sens;
+  const hits=peaks(env,.36-.2*sens,Math.round(.06*AFPS));
+  if(!hits.length)return out;
+  const win=(e,i)=>{let m=0;for(let k=Math.max(0,i-2);k<=Math.min(n-1,i+2);k++)m=Math.max(m,e[k]);return m;};
+  const F=hits.map(h=>[Lo,Bo,Mi,Hi].map(e=>win(e,h.i)));
+  const q=F[0].map((_,j)=>Math.max(.25,pct(F.map(f=>f[j]),.9)));
+  F.forEach(f=>f.forEach((v,j)=>{f[j]=v/q[j];}));
+  const nonKick=F.filter(f=>f[0]<tau).map(f=>f[2]/(f[3]+.05)),rho=1.8*(nonKick.length?pct(nonKick,.5):1);
+  hits.forEach((h,k)=>{
+    const [L,Bd,M,H]=F[k],st=Math.round((h.i*AHOP/ASR-pre)/sd);if(st<0||st>=T)return;
+    const kick=L>=tau&&L>=.6*M,snare=!kick&&((Bd>=tau&&Bd>.7*L)||(M>=tau&&M/(H+.05)>=rho)),hat=H>=tau&&!snare;
+    if(kick)out.kick.push(st);if(snare)out.snare.push(st);if(hat)out.chh.push(st);
+  });
+  for(const id in out)out[id]=[...new Set(out[id])].sort((x,y)=>x-y);
+  /* a snare hides the hat played with it: if the hats around it keep a steady 16th/8th/quarter pulse that lands on the snare, keep the pulse */
+  const hs=new Set(out.chh);
+  for(const st of out.snare){if(hs.has(st))continue;for(const g of [1,2,4])if(hs.has(st-g)&&hs.has(st+g)&&(hs.has(st-2*g)||hs.has(st+2*g))){hs.add(st);break;}}
+  out.chh=[...hs].sort((x,y)=>x-y);
+  return out;
+}
+/* Basic Pitch output for one audio window, cached so changing sensitivity or mode is instant */
+async function aiPitch(seg,key,onP){
+  if(AI.raw.has(key))return AI.raw.get(key);
+  const L=await aiLib();onP(0,'모델 준비 중…');await L.tf.ready();
+  if(!AI.bp)AI.bp=new L.BasicPitch(AIM);
+  const F=[],O=[],C=[];
+  await AI.bp.evaluateModel(seg,(f,o,c)=>{F.push(...f);O.push(...o);C.push(...c);},p=>onP(p,'음 찾는 중…'));
+  const r={F,O,C,L};AI.raw.set(key,r);return r;
+}
+/* Basic Pitch events → 16th-grid notes.
+   melody (mono): one note per step, later onsets cut the previous note.
+   chords (poly): octave/12th ghosts of a louder note starting at the same time are dropped (they are usually overtones). */
+const AIO={mono:{infer:true,melodia:true},poly:{infer:true,melodia:false},bass:{infer:true,melodia:false}};
+function aiNotes(r,mode,target,sens,pre,sd,T,o){
+  const L=r.L,lo=target==='bass'?28:mode==='mono'?43:36,hi=target==='bass'?64:84;
+  o=Object.assign({},target==='bass'?AIO.bass:AIO[mode],o||{});if(target==='bass')sens=Math.max(0,sens-.2);
+  const ev=L.noteFramesToTime(L.addPitchBendsToNoteEvents(r.C,L.outputToNotesPoly(r.F.map(a=>a.slice()),r.O.map(a=>a.slice()),.62-.32*sens,.38-.18*sens,Math.round(11-6*sens),o.infer,midiHz(hi+.5),midiHz(lo-.5),o.melodia)));
+  let ns=[];
+  for(const e of ev){
+    const t=e.startTimeSeconds-pre;if(t<-sd/2)continue;
+    let s=Math.round(t/sd);const en=Math.round((t+e.durationSeconds)/sd);if(s<0)s=0;if(s>=T)continue;
+    let p=Math.round(e.pitchMidi);while(p<LOW)p+=12;while(p>HIGH)p-=12;
+    const amp=e.amplitude||.5;
+    ns.push({p,s,l:Math.max(1,Math.min(en-s,T-s)),v:+clamp(.3+.7*amp,.2,1).toFixed(2),amp,w:amp*e.durationSeconds,t,te:t+e.durationSeconds});
+  }
+  /* one plucked or sung note sometimes comes back as two onsets a few ms apart: join them */
+  ns.sort((a,b)=>a.t-b.t);
+  for(let i=0;i<ns.length;i++){const a=ns[i];if(!a)continue;for(let j=i+1;j<ns.length&&ns[j]&&ns[j].t-a.t<.09;j++){const b=ns[j];if(b&&b.p===a.p){a.te=Math.max(a.te,b.te);a.l=Math.max(1,Math.min(Math.round(a.te/sd)-a.s,T-a.s));a.w+=b.w;ns[j]=null;}}}
+  ns=ns.filter(Boolean);
+  if(mode==='mono'){
+    ns.sort((a,b)=>a.s-b.s||b.w-a.w);ns=ns.filter((n,i)=>!i||n.s!==ns[i-1].s);
+    for(let i=0;i+1<ns.length;i++)if(ns[i].s+ns[i].l>ns[i+1].s)ns[i].l=ns[i+1].s-ns[i].s;
+  }else{
+    const seen=new Set();ns=ns.filter(n=>{const k=n.p+':'+n.s;if(seen.has(k))return false;seen.add(k);return true;});
+    ns=ns.filter(n=>!ns.some(m=>m!==n&&Math.abs(m.s-n.s)<=1&&[12,19,24].includes(n.p-m.p)&&n.amp<.85*m.amp));
+  }
+  return ns.map(({p,s,l,v})=>({p,s,l,v}));
+}
+/* ---- panel ---- */
+const aiM=$('#aiModal');
+const aiTarget=()=>$('#aiTo').value;
+function aiHint(){
+  const t=aiTarget(),dr=t==='d';$('#aiModeL').hidden=dr;
+  $('#aiHint').textContent=(dr?'드럼은 킥·스네어·하이햇을 찾아요. 드럼만 분리된 파일을 넣어야 정확해요.':'악기 하나만 들어 있는 파일일수록 정확해요. 보컬이나 베이스만 분리된 파일을 넣어 보세요.')+' BPM은 드럼이 들어 있는 파일에서 찾는 게 가장 정확해요. 같은 곡에서 분리한 파일끼리는 시작 위치를 그대로 두면 박자가 맞아요.';
+}
+function aiSyncGo(){$('#aiGo').disabled=!AI.pcm||AI.busy;$('#aiDet').disabled=!AI.pcm||AI.busy;}
+function aiSay(m,bad){const el=$('#aiMsg');el.textContent=m||'';el.classList.toggle('bad',!!bad);}
+function aiProg(p,label){const w=$('#aiProgW');if(p==null){w.hidden=true;return;}w.hidden=false;$('#aiProg').style.width=Math.round(p*100)+'%';if(label)aiSay(label);}
+function aiOpen(){
+  $('#aiTo').innerHTML=S.tracks.map((t,i)=>`<option value="${i}">${esc(t.name)}</option>`).join('')+'<option value="d">Drums</option>';
+  $('#aiTo').value=String(active);aiDefaultMode();
+  $('#aiBars').innerHTML=BARS.map(b=>`<option value="${b}">${b}마디</option>`).join('');$('#aiBars').value=String(S.bars);
+  if(!$('#aiBpm').value)$('#aiBpm').value=S.bpm;if(!$('#aiStart').value)$('#aiStart').value='0:00.0';
+  aiHint();aiSyncGo();aiM.hidden=false;$('#aiFile').focus();
+}
+function aiClose(){if(AI.busy)return;aiM.hidden=true;$('#aiB').focus();}
+function aiDefaultMode(){const t=aiTarget();if(t==='d')return;const i=+t,inst=S.tracks[i].inst;$('#aiMode').value=(i===1||i===2||inst==='bass'||inst==='ebass'||inst==='ebassks'||inst==='synth')?'mono':'poly';}
+const aiSensTxt=v=>v<25?'적게':v<45?'조금 적게':v<=55?'보통':v<=75?'조금 많이':'많이';
+$('#aiB').addEventListener('click',aiOpen);
+$('#aiClose').addEventListener('click',aiClose);
+aiM.addEventListener('click',e=>{if(e.target===aiM)aiClose();});
+$('#aiTo').addEventListener('change',()=>{aiDefaultMode();aiHint();});
+$('#aiSens').addEventListener('input',e=>{$('#aiSensO').textContent=aiSensTxt(+e.target.value);});
+$('#aiFile').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];AI.pcm=null;AI.raw.clear();AI.tempo=null;$('#aiInfo').textContent='';aiSyncGo();if(!f)return;
+  AI.busy=true;aiSyncGo();aiSay('파일 읽는 중…');
+  try{const {x,chs}=await aiDecode(f);AI.pcm=x;AI.dur=x.length/ASR;AI.id++;$('#aiInfo').textContent=`${f.name} · 길이 ${fmtT(AI.dur)} · ${chs===1?'모노':'스테레오'}`;aiSay('');}
+  catch(err){aiSay('이 파일은 읽지 못했어요. mp3나 wav로 바꿔서 넣어 주세요.',true);}
+  AI.busy=false;aiSyncGo();
+});
+$('#aiDet').addEventListener('click',()=>{
+  if(!AI.pcm)return;aiSay('BPM 찾는 중…');
+  setTimeout(()=>{
+    AI.tempo=aiTempo(AI.pcm);const {bpm,beat0}=AI.tempo,bd=60/bpm;$('#aiBpm').value=bpm;
+    let st=parseSec($('#aiStart').value);if(!Number.isFinite(st))st=0;
+    st=beat0+Math.round((st-beat0)/bd)*bd;while(st<0)st+=bd;$('#aiStart').value=fmtT(st);$('#aiStart').dataset.exact=st;
+    aiSay(`BPM ${bpm} 정도로 찾았어요. 들어 보고 두 배나 절반 빠르기로 느껴지면 ×2나 ½을 눌러 주세요. 시작 위치는 가장 가까운 박(${fmtT(st)})에 맞췄고, 그 박이 마디 첫 박이 아니면 ±1박으로 옮겨 주세요.`);
+  },20);
+});
+const aiStartSec=()=>{const el=$('#aiStart'),v=parseSec(el.value),ex=+el.dataset.exact;return Number.isFinite(ex)&&Math.abs(ex-v)<.051?ex:v;};
+$('#aiStart').addEventListener('input',()=>{delete $('#aiStart').dataset.exact;});
+const aiShift=k=>{const bpm=+$('#aiBpm').value||S.bpm,st=Math.max(0,aiStartSec()+k*60/bpm);$('#aiStart').value=fmtT(st);$('#aiStart').dataset.exact=st;};
+$('#aiPrev').addEventListener('click',()=>aiShift(-1));
+const aiScale=k=>{const v=Math.round((+$('#aiBpm').value||S.bpm)*k);if(v>=40&&v<=220)$('#aiBpm').value=v;else aiSay('BPM은 40에서 220 사이만 돼요.',true);};
+$('#aiHalf').addEventListener('click',()=>aiScale(.5));
+$('#aiDbl').addEventListener('click',()=>aiScale(2));
+$('#aiNext').addEventListener('click',()=>aiShift(1));
+if(/debug/.test(location.search))window.__aiDbg={AI,AIO,aiNotes,aiDrums};
+$('#aiGo').addEventListener('click',async()=>{
+  if(!AI.pcm||AI.busy)return;
+  const bpm=Math.round(+$('#aiBpm').value),bars=+$('#aiBars').value,st=aiStartSec(),sens=+$('#aiSens').value/100,tg=aiTarget(),mode=$('#aiMode').value;
+  if(!(bpm>=40&&bpm<=220)){aiSay('BPM은 40에서 220 사이로 적어 주세요.',true);return;}
+  if(!Number.isFinite(st)||st<0){aiSay('시작 위치는 "1:05.3"이나 "65.3"(초)처럼 적어 주세요.',true);return;}
+  if(st>=AI.dur){aiSay(`파일 길이가 ${fmtT(AI.dur)}라서 그 위치는 없어요.`,true);return;}
+  const T=bars*16,sd=60/bpm/4,pre=Math.min(.25,st),a=Math.round((st-pre)*ASR),b=Math.min(AI.pcm.length,Math.round((st+T*sd+.3)*ASR));
+  AI.busy=true;aiSyncGo();
+  try{
+    let notes=null,drums=null;
+    if(tg==='d'){aiSay('드럼 찾는 중…');await new Promise(r=>setTimeout(r,20));drums=aiDrums(AI.pcm,a,b,pre,sd,T,sens);}
+    else{const r=await aiPitch(AI.pcm.subarray(a,b),AI.id+':'+a+':'+b,aiProg);notes=aiNotes(r,mode,+tg===1?'bass':'x',sens,pre,sd,T);}
+    const before=snap(),msgs=[];
+    if(S.bpm!==bpm){S.bpm=bpm;msgs.push(`BPM ${bpm}`);}
+    if(S.swing){S.swing=0;msgs.push('스윙 0');}
+    if(S.bars<bars){S.bars=bars;msgs.push(`${bars}마디`);}
+    let n,where;
+    if(drums){for(const id of ['kick','snare','chh'])S.drums.steps[id]=S.drums.steps[id].filter(s=>s>=T).concat(drums[id]).sort((x,y)=>x-y);n=drums.kick.length+drums.snare.length+drums.chh.length;where=`Drums (킥 ${drums.kick.length}, 스네어 ${drums.snare.length}, 햇 ${drums.chh.length})`;}
+    else{const t=S.tracks[+tg];t.notes=t.notes.filter(x=>x.s>=T).concat(notes);n=notes.length;where=t.name;}
+    commit(before);afterLoad();if(tg!=='d')selectTrack(+tg);
+    aiProg(null);
+    aiSay(n?`${where}에 ${n}개 넣었어요${msgs.length?` (곡 설정도 ${msgs.join(', ')}로 맞췄어요)`:''}. 처음 ${bars}마디 안의 기존 내용은 바꿨고, 되돌리기(Ctrl+Z)로 한 번에 취소돼요.`:'찾은 음이 없어요. 감도를 올리거나 시작 위치를 확인해 주세요.',!n);
+  }catch(err){aiProg(null);aiSay(/load|lib/.test(String(err&&err.message))?'채보 모델을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.':'분석하다 문제가 생겼어요. 다른 파일이나 더 짧은 구간으로 해 보세요.',true);console.error(err);}
+  AI.busy=false;aiSyncGo();
+});
 /* theme + boot */
 const themeObs=new MutationObserver(()=>{readPal();draw();});
 themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
@@ -1516,7 +1765,7 @@ function boot(data){
   let o=data&&data.song?data.song:null;
   if(!o){const L=readLocal();if(L&&L.song){o=L.song;localT=num(L.updated,0);hadLocal=true;}}
   S=normalize(o||demo());
-  if(data&&Number.isInteger(data.active))active=clamp(data.active,0,2);
+  if(data&&Number.isInteger(data.active))active=clamp(data.active,0,NTR-1);
   readPal();buildStatic();syncCtl();renderTracks();renderTone();draw();syncSel();syncUndo();focusTrack();
   initAudio();warm();syncBackupBtn();
   requestAnimationFrame(frame);
