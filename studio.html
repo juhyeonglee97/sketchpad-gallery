@@ -31,6 +31,7 @@
 --k1:light-dark(#2f5bd8,#86a0ff);
 --k2:light-dark(#c2307a,#ff7ab4);
 --k3:light-dark(#a87400,#f2b63c);
+--k4:light-dark(#0f7d62,#4fd1a5);
 }
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -78,12 +79,14 @@ h1{font:600 32px/1.05 "Barlow Semi Condensed","Noto Sans KR",sans-serif;letter-s
 .scope{flex:1 1 150px;height:44px;border:1px solid var(--edge);border-radius:8px;background:var(--plate);position:relative;overflow:hidden}
 .scope canvas{position:absolute;inset:0;width:100%;height:100%}
 .scope span{position:absolute;left:6px;top:3px;font-size:13px;line-height:1.2;color:var(--mut);background:var(--plate);padding:0 3px;border-radius:3px}
-.tracks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:0 max(2vw,16px) 10px}
+.tracks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0 max(2vw,16px) 10px}
+@media(min-width:1480px){.tracks{grid-template-columns:repeat(5,minmax(0,1fr))}.trk .mute,.trk .solo,.trk .tbtn{min-width:0;padding:0 9px}}
 .trk{border:1px solid var(--edge);border-radius:10px;background:var(--plate);padding:6px 8px 6px 10px;display:grid;gap:6px}
 .trk.on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
 .pick{display:flex;align-items:center;gap:8px;border:0;background:none;padding:0;text-align:left;min-height:36px;flex:1}
 .pick i{width:12px;height:12px;border-radius:3px;background:var(--c);flex:none}
-.pick b{font-weight:600}
+.pick b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick{min-width:0}
 .pick small{margin-left:auto;font-size:13px;color:var(--mut);white-space:nowrap}
 .trk.on .pick small{color:var(--ink)}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -95,7 +98,7 @@ h1{font:600 32px/1.05 "Barlow Semi Condensed","Noto Sans KR",sans-serif;letter-s
 .solo{height:36px;min-width:52px;border:1px solid var(--edge);border-radius:6px;background:var(--bg);font-size:14px;font-weight:600;flex:none}
 .solo.is{background:var(--acc);border-color:var(--acc);color:#121315}
 .trk.silent{opacity:.5}
-@media(max-width:1400px){.pick small{display:none}}
+@media(max-width:1100px),(min-width:1480px) and (max-width:1900px){.pick small{display:none}}
 .vol{flex:1.65 1 0;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
 .vol span{width:3.9em;flex:none;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .vol input{flex:1;width:100%;accent-color:var(--c)}
@@ -459,7 +462,7 @@ const NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
 const INST={grand:'Grand piano (Salamander 샘플)',piano:'Piano (stiff string 합성)',epiano:'E-piano (FM)',guitar:'Guitar (Karplus-Strong)',ebass:'Electric bass (Karoryfer 샘플)',ebassks:'Electric bass (Karplus-Strong 합성)',synth:'Synth lead',bass:'Synth bass'};
 const INSTS={grand:'Grand piano',piano:'Piano (합성)',epiano:'E-piano',guitar:'Guitar',ebass:'Electric bass',ebassks:'Bass (합성)',synth:'Synth lead',bass:'Synth bass'};
 const DR=[['kick','Kick'],['snare','Snare'],['clap','Clap'],['chh','Hat'],['ohh','Open hat'],['tom','Tom']];
-const DEFN=['Keys','Bass','Lead'],DEFI=['grand','ebass','guitar'];
+const DEFN=['Keys','Bass','Lead','Guitar 2'],DEFI=['grand','ebass','guitar','guitar'],NTR=DEFN.length;  /* melodic tracks: older 3-track songs get an empty 4th */
 const SEND={grand:.18,piano:.2,epiano:.16,guitar:.18,ebass:.03,ebassks:.03,synth:.14,bass:.02};
 /* tone parameters per instrument: [key, label, unit, min, max, step, default]. "release" only shapes playback, the rest shape rendering. */
 const TONE={
@@ -534,7 +537,7 @@ function demo(){
 function normalize(o){
   o=o&&typeof o==='object'?o:{};
   const out={bpm:Math.round(clamp(num(o.bpm,96),40,220)),bars:BARS.includes(+o.bars)?+o.bars:4,swing:Math.round(clamp(num(o.swing,0),0,60)),tracks:[],drums:{vol:.75,mute:false,steps:{}}};
-  for(let i=0;i<3;i++){
+  for(let i=0;i<NTR;i++){
     const t=(Array.isArray(o.tracks)&&o.tracks[i]&&typeof o.tracks[i]==='object')?o.tracks[i]:{};
     const notes=(Array.isArray(t.notes)?t.notes:[]).filter(n=>n&&typeof n==='object').map(n=>({p:Math.round(num(n.p,NaN)),s:Math.max(0,Math.round(num(n.s,0))),l:Math.max(1,Math.round(num(n.l,1))),v:clamp(num(n.v,.8),.05,1),...(ARTS[n.a]?{a:n.a}:{})})).filter(n=>n.p>=LOW&&n.p<=HIGH&&n.s<MAXSTEP);
     const tone={};
@@ -635,7 +638,7 @@ function initAudio(){
   gate.connect(master);master.connect(comp);comp.connect(clip);clip.connect(analyser);analyser.connect(ctx.destination);
   reverb=ctx.createConvolver();reverb.buffer=makeIR(2.4);reverb.connect(gate);
   const n=ctx.sampleRate;noiseBuf=ctx.createBuffer(1,n,n);const nd=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)nd[i]=Math.random()*2-1;
-  for(let i=0;i<3;i++)buses.push(makeBus(true));
+  for(let i=0;i<NTR;i++)buses.push(makeBus(true));
   dbus=makeBus();pbus=makeBus(true);pbus.out.gain.value=.8;
   applyMix();
   if(S&&S.tracks.some(t=>t.inst==='grand'))loadGrand();
@@ -978,7 +981,7 @@ function preview(p){
 
 /* ---------- drawing ---------- */
 const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
-function readPal(){const g=n=>{probe.style.color=`var(--${n})`;return getComputedStyle(probe).color;};for(const n of ['ink','mut','edge','rowW','rowB','beat','bar','plate','acc','k1','k2','k3','kw','kb','bg'])P[n]=g(n);}
+function readPal(){const g=n=>{probe.style.color=`var(--${n})`;return getComputedStyle(probe).color;};for(const n of ['ink','mut','edge','rowW','rowB','beat','bar','plate','acc','k1','k2','k3','k4','kw','kb','bg'])P[n]=g(n);}
 function fit(c,w,h,style=true){
   let r=Math.min(2,window.devicePixelRatio||1);r=Math.max(.5,Math.min(r,30000/Math.max(w,1),30000/Math.max(h,1),Math.sqrt(48e6/Math.max(w*h,1))));
   const W=Math.max(1,Math.round(w*r)),H=Math.max(1,Math.round(h*r));
@@ -1404,7 +1407,7 @@ function pasteAt(d){
   if(end>total()){const nb=BARS.find(x=>x*16>=end);S.bars=nb||MAXBAR;}
   const T=total(),inR=s=>s>=d&&s<d+len;
   const put=(t,ns,lo,hi)=>{t.notes=t.notes.filter(n=>!(inR(n.s)&&n.p>=lo&&n.p<=hi)).concat(ns.map(n=>({...n,s:n.s+d})).filter(n=>n.s<T));};
-  if(clip.trk)S.tracks.forEach((t,i)=>put(t,clip.trk[i],LOW,HIGH));
+  if(clip.trk)S.tracks.forEach((t,i)=>put(t,clip.trk[i]||[],LOW,HIGH));
   if(clip.one)put(S.tracks[active],clip.one.notes,clip.one.lo,clip.one.hi);
   if(clip.drums)for(const id of Object.keys(clip.drums))S.drums.steps[id]=[...new Set(S.drums.steps[id].filter(s=>!inR(s)).concat(clip.drums[id].map(s=>s+d).filter(s=>s<T)))].sort((x,y)=>x-y);
   sel=null;commit(before);syncCtl();warm();

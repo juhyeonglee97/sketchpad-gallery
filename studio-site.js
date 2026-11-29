@@ -52,7 +52,7 @@
     if ((a.swing || 0) !== (b.swing || 0)) out.push(`스윙 ${a.swing || 0}→${b.swing || 0}`);
     const key = n => n.p + '|' + n.s + '|' + n.l + '|' + (n.a || '');
     let soundChanged = false, vel = 0;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0, nt = Math.max((a.tracks || []).length, (b.tracks || []).length); i < nt; i++) {
       const ta = (a.tracks || [])[i] || {}, tb = (b.tracks || [])[i] || {}, name = tb.name || ta.name || '트랙' + (i + 1);
       const ma = new Map((ta.notes || []).map(n => [key(n), n])), mb = new Map((tb.notes || []).map(n => [key(n), n]));
       let add = 0, del = 0; mb.forEach((n, k) => { if (!ma.has(k)) add++; else if (Math.abs((ma.get(k).v || 0) - (n.v || 0)) > 1e-6) vel++; }); ma.forEach((n, k) => { if (!mb.has(k)) del++; });
