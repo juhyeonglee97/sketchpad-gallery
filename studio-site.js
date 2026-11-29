@@ -79,6 +79,7 @@
   function clearHash() { history.replaceState(null, '', location.pathname + location.search); }
 
   async function openFromHash() {
+    if (/^#new\b/.test(location.hash)) { clearHash(); startNew(); return; }
     const { id, vid } = parseHash();
     if (!id) { if (cur || K.isViewing()) leaveView(); return; }
     K.setStatus('곡을 불러오는 중…');
@@ -176,6 +177,39 @@
     } catch (e) { say(e.message, true); }
   }
   $('#vtree').addEventListener('click', e => { const b = e.target.closest('.vrow'); if (b) selectVersion(b.dataset.id); });
+
+  // ---- 새 스케치: 빈 곡으로 시작. 하던 작업은 Sketchpad 백업 칸에 남기고, 이 탭에서는 버튼 하나로 되살릴 수 있어요
+  const PREV = 'ms-prev-work', BKEY = 'note-sketchpad-backup', LKEY = 'note-sketchpad-v1';
+  const saveBackup = song => { try { localStorage.setItem(BKEY, JSON.stringify({ song, at: Date.now(), from: 'browser' })); } catch (e) {} };
+  const hasNotes = s => !!s && ((s.tracks || []).some(t => (t.notes || []).length) || Object.values((s.drums || {}).steps || {}).some(a => a && a.length));
+  function startNew() {
+    if (cur || K.isViewing()) leaveView();
+    // only the song saved in this browser counts as 'my work' (a first visit just shows the example song)
+    let local = null; try { local = JSON.parse(localStorage.getItem(LKEY) || 'null'); } catch (e) {}
+    const prevWork = ls.get(WORK), now = local && local.song, keep = hasNotes(now);
+    if (keep) saveBackup(now);  // an empty sketch never overwrites the backup of real work
+    K.view(K.norm({ bpm: 100, bars: 4, swing: 0 }), '');
+    K.adopt(true);
+    ls.del(WORK); ls.del(LASTTITLE);
+    if (keep) try { sessionStorage.setItem(PREV, JSON.stringify({ work: prevWork || null })); } catch (e) {}
+    $('#restoreB').hidden = !canRestore(); showWork(); document.title = '새 스케치 · ' + SITE;
+    say(keep ? '새 스케치를 시작했어요. 하던 작업은 백업해 뒀어요.' : '새 스케치를 시작했어요. 노트를 찍고 "사이트에 올리기"를 누르면 갤러리에 올라가요.');
+  }
+  $('#restoreB').addEventListener('click', () => {
+    let b = null, w = null;
+    try { b = JSON.parse(localStorage.getItem(BKEY) || 'null'); w = JSON.parse(sessionStorage.getItem(PREV) || 'null'); } catch (e) {}
+    if (!b || !b.song) { say('되살릴 백업이 없어요.', true); $('#restoreB').hidden = true; return; }
+    if (cur || K.isViewing()) leaveView();
+    const fresh = K.get(), keepNew = hasNotes(fresh);
+    if (keepNew) saveBackup(fresh);
+    K.view(b.song, ''); K.adopt(true);
+    if (w && w.work) { ls.set(WORK, w.work); ls.set(LASTTITLE, w.work.title); }
+    try { sessionStorage.removeItem(PREV); } catch (e) {}
+    $('#restoreB').hidden = true; showWork(); document.title = '스튜디오 · ' + SITE;
+    say(keepNew ? '하던 작업을 되살렸어요. 새 스케치에 찍은 건 백업 칸으로 옮겼어요.' : '하던 작업을 되살렸어요.');
+  });
+  function canRestore() { try { return sessionStorage.getItem(PREV) !== null && !!localStorage.getItem(BKEY); } catch (e) { return false; } }
+  $('#restoreB').hidden = !canRestore();
 
   function leaveView() { cur = null; $('#viewP').hidden = true; $('#drawer').hidden = true; K.leave(); showWork(); document.title = '스튜디오 · ' + SITE; }
   window.addEventListener('hashchange', openFromHash);

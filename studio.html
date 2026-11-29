@@ -207,6 +207,7 @@ textarea{width:100%;height:220px;border:1px solid var(--edge);border-radius:8px;
 .work a:hover,.lnk:hover{color:var(--ink)}
 .btn.pub{background:var(--ink);color:var(--plate);border-color:var(--ink);height:38px}
 .btn.pub:hover{opacity:.9}
+.btn.newsk{height:38px;display:inline-flex;align-items:center;text-decoration:none;color:inherit}
 .site,.viewp{flex:none}
 .roll{min-height:400px}
 .viewp{margin-bottom:10px;border-color:var(--ink)}
@@ -275,6 +276,8 @@ textarea{width:100%;height:220px;border:1px solid var(--edge);border-radius:8px;
   <span class="work" id="workInfo" hidden><span>편곡 중 <b id="workTxt"></b></span><a id="workHist" href="#">기록 보기</a><button class="lnk" id="workUnlink" title="연결을 끊으면 다음에 올릴 때 새 곡으로 올라가요">연결 끊기</button></span>
   <span class="smsg" id="siteMsg" role="status"></span>
   <span class="spacer"></span>
+  <button class="lnk" id="restoreB" hidden>하던 작업 되살리기</button>
+  <a class="btn newsk" id="newB" href="#new">새 스케치</a>
   <button class="btn pub" id="pubB">사이트에 올리기</button>
 </nav>
 <header class="top">
@@ -1766,7 +1769,7 @@ window.SKETCH={
   note:m=>note(m),
   view(song,msg){viewing=true;S=normalize(song);hist.length=0;fut.length=0;afterLoad();setSync(msg||'사이트의 곡을 보는 중 · 고쳐 봐도 내 작업에는 저장되지 않아요');},
   leave(){viewing=false;const L=readLocal();S=normalize(L&&L.song?L.song:demo());localT=L?num(L.updated,0):0;hist.length=0;fut.length=0;afterLoad();setSync('이 브라우저에 자동 저장돼요');},
-  adopt(){const L=readLocal(),had=!!(L&&L.song);if(had)backup(L.song,'browser');viewing=false;localT=Date.now();writeLocal();hist.length=0;fut.length=0;syncUndo();setSync('이 브라우저에 자동 저장돼요');return had;}
+  adopt(noBackup){const L=readLocal(),had=!!(L&&L.song);if(had&&!noBackup)backup(L.song,'browser');viewing=false;localT=Date.now();writeLocal();hist.length=0;fut.length=0;syncUndo();setSync('이 브라우저에 자동 저장돼요');return had;}
 };
 function boot(data){
   let o=data&&data.song?data.song:null;

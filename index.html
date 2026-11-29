@@ -69,7 +69,7 @@ footer summary{cursor:pointer;color:var(--ink);font-weight:500;min-height:32px;d
 footer ol{padding-left:1.3em;margin:8px 0}
 footer li{margin:4px 0}
 footer code{font-size:13px}
-@media(max-width:600px){h1{font-size:32px}header.top{padding-top:18px}.acts{width:100%}.fld{flex:1}.fld input{width:100%}}
+@media(max-width:600px){h1{font-size:32px}header.top{padding-top:18px}.acts{width:100%}.fld{flex:1 1 100%}.fld input{width:100%}.acts .btn{flex:1;justify-content:center}}
 </style>
 </head>
 <body>
@@ -81,7 +81,8 @@ footer code{font-size:13px}
     </div>
     <div class="acts">
       <label class="fld"><span>내 닉네임</span><input id="nick" maxlength="30" placeholder="처음 올릴 때 정해요" autocomplete="nickname"></label>
-      <a class="btn go" href="studio.html">스튜디오 열기</a>
+      <a class="btn" href="studio.html">스튜디오 열기</a>
+      <a class="btn go" href="studio.html#new">새 스케치 만들기</a>
     </div>
   </header>
 
@@ -92,7 +93,7 @@ footer code{font-size:13px}
     <span class="count" id="count" role="status"></span>
   </div>
   <div class="grid" id="grid"></div>
-  <div class="empty" id="empty" hidden><p>아직 올라온 곡이 없어요. 스튜디오에서 곡을 만들고 "사이트에 올리기"를 눌러 보세요. 비밀번호를 걸어 두면 알려 준 사람만 듣고 편곡할 수 있어요.</p><a class="btn go" href="studio.html">스튜디오 열기</a></div>
+  <div class="empty" id="empty" hidden><p>아직 올라온 곡이 없어요. "새 스케치 만들기"로 곡을 만들고 "사이트에 올리기"를 눌러 보세요. 비밀번호를 걸어 두면 알려 준 사람만 듣고 편곡할 수 있어요.</p><a class="btn go" href="studio.html">스튜디오 열기</a></div>
 
   <footer>
     <details>
