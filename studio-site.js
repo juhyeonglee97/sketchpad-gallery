@@ -111,6 +111,9 @@
     $('#vLikeN').textContent = r.likes; $('#vCmtN').textContent = r.comments;
     for (const b of ['#vLike', '#vCmt']) $(b).disabled = !r.access;
     $('#vLockSet').hidden = true; $('#vDel').hidden = true; disarm();
+    $('#vLockSet').textContent = r.locked ? '잠금 설정' : '비밀번호 걸기'; $('#vLockSet').classList.toggle('strong', !r.locked);
+    $('#vLockB').querySelector('svg').style.display = r.locked ? '' : 'none';
+    if (!r.locked) { $('#vLockB').hidden = false; $('#vLockB').classList.remove('open'); $('#vLockT').textContent = '공개 · 링크만 있으면 누구나'; }
     A.myId().then(me => { if (cur && cur.row.id === r.id && me && me === r.owner) { $('#vLockSet').hidden = false; $('#vDel').hidden = false; } }).catch(() => {});
     liked = false; setLiked(); if (r.access) A.liked(r.id).then(v => { if (cur && cur.row.id === r.id) { liked = v; setLiked(); } }).catch(() => {});
   }

@@ -144,7 +144,7 @@ footer code{font-size:13px}
       g.strokeRect(cx - 11, cy - 1, 22, 15);
       return;
     }
-    const bars = [1, 2, 4, 8].includes(+(song && song.bars)) ? +song.bars : 4, steps = bars * 16, tracks = (song && Array.isArray(song.tracks)) ? song.tracks : [];
+    const bars = [1, 2, 4, 8, 12, 16, 24, 32].includes(+(song && song.bars)) ? +song.bars : 4, steps = bars * 16, tracks = (song && Array.isArray(song.tracks)) ? song.tracks : [];
     const notes = []; tracks.slice(0, 3).forEach((t, i) => (t && Array.isArray(t.notes) ? t.notes : []).forEach(n => { if (n && Number.isFinite(+n.p) && +n.s < steps) notes.push([i, +n.p, +n.s, Math.max(1, +n.l || 1)]); }));
     const dr = song && song.drums && song.drums.steps ? song.drums.steps : {}, drumH = 14, top = 4, rollH = h - drumH - top - 4;
     g.strokeStyle = col('--beat'); g.lineWidth = 1;
