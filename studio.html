@@ -51,6 +51,21 @@ h1{font:600 32px/1.05 "Barlow Semi Condensed","Noto Sans KR",sans-serif;letter-s
 #status:empty{display:none}
 .sync{margin:2px 0 0;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.3em}
 .modal{position:fixed;inset:0;z-index:30;background:rgb(0 0 0/.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.secbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 max(2vw,16px) 4px;min-height:28px}
+.fold{border:0;background:none;font:600 14px/1 Barlow,"Noto Sans KR",sans-serif;color:var(--mut);display:inline-flex;gap:6px;align-items:center;padding:4px 6px;margin-left:-6px;border-radius:6px;cursor:pointer;min-height:28px}
+.fold:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.fold .chev::before{content:'▾';display:inline-block;width:1em}.fold[aria-expanded=false] .chev::before{content:'▸'}
+.chips{display:none;gap:6px;flex-wrap:wrap}
+.chips button{height:32px;padding:0 12px;border:1px solid var(--edge);border-radius:16px;background:var(--plate);display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
+.chips button i{width:9px;height:9px;border-radius:2px;background:var(--c)}
+.chips button[aria-pressed=true]{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c);font-weight:600}
+.chips button.silent{opacity:.5;text-decoration:line-through}
+body.tfold #tracks{display:none}body.tfold .chips{display:flex}
+.dhd{display:flex;align-items:center;gap:12px;padding:2px 10px;border-bottom:1px solid var(--edge);min-height:30px}
+.dsum{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.dfold .drums .ds{display:none}body.dfold .drums .dhd{border-bottom:0}
+body.focus .secbar{display:none}
+.swf select{font-size:14px}
 .chordbar[hidden]{display:none}
 .chordbar{gap:6px 12px;background:color-mix(in srgb,var(--acc) 6%,var(--plate))}
 .chordbar .chname{font:700 22px Barlow,"Noto Sans KR",sans-serif;min-width:4.2em;font-variant-numeric:tabular-nums}
@@ -175,7 +190,7 @@ body.focus h1{font-size:24px}
 .rs{flex:1 1 0;min-height:200px}
 .inner{display:flex;width:max-content}
 .keys,.dlab{position:sticky;left:0;z-index:2;flex:none}
-.dlab{display:flex;flex-direction:column;width:76px;background:var(--plate);border-right:1px solid var(--edge)}
+.dlab{display:flex;flex-direction:column;width:92px;background:var(--plate);border-right:1px solid var(--edge)}
 .dlab button{height:26px;border:0;border-bottom:1px solid var(--edge);background:none;text-align:left;padding:0 10px;font-size:14px;font-weight:500;white-space:nowrap}
 .dlab button:last-child{border-bottom:0}
 .dlab button:hover{background:var(--bg)}
@@ -301,7 +316,7 @@ textarea{width:100%;height:220px;border:1px solid var(--edge);border-radius:8px;
     <label class="fld pos" title="시간(1:05, 65초) 또는 마디(3마디)를 적고 Enter → 거기서부터 재생"><span>위치</span><input id="posIn" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="재생 위치: 시간 또는 마디를 적고 Enter"><output id="posBar"></output></label>
     <label class="fld"><span>BPM</span><input id="bpm" type="number" min="40" max="220" step="1" inputmode="numeric"></label>
     <label class="fld"><span>마디</span><select id="bars"><option>1</option><option>2</option><option>4</option><option>8</option><option>12</option><option>16</option><option>24</option><option>32</option></select></label>
-    <label class="fld"><span>Swing</span><input id="swing" type="range" min="0" max="60" step="1"><output id="swingOut"></output></label>
+    <label class="fld swf"><span>Swing</span><select id="swingG" aria-label="스윙 단위" title="어느 음표를 뒤로 밀지"><option value="8">8분</option><option value="16">16분</option></select><input id="swing" type="range" min="0" max="100" step="1" aria-label="스윙 양"><output id="swingOut"></output></label>
     <button class="btn ico" id="undo" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3L1.5 6.5 5 10M2 6.5h7.5a4 4 0 010 8H7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="btn ico" id="redo" title="다시 실행 (Ctrl+Shift+Z)" aria-label="다시 실행"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3l3.5 3.5L11 10M14 6.5H6.5a4 4 0 000 8H9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="scope"><canvas id="scope"></canvas><span>Waveform</span></div>
@@ -333,6 +348,7 @@ textarea{width:100%;height:220px;border:1px solid var(--edge);border-radius:8px;
   </div>
 </section>
 
+<div class="secbar" id="trBar"><button class="fold" id="trFold" aria-expanded="true" aria-controls="tracks"><span class="chev" aria-hidden="true"></span>트랙</button><div class="chips" id="trChips" role="group" aria-label="편집할 트랙"></div></div>
 <section class="tracks" id="tracks" aria-label="트랙"></section>
 
 <section class="pane tonep" id="toneP" hidden aria-label="음색 편집">
@@ -399,7 +415,8 @@ textarea{width:100%;height:220px;border:1px solid var(--edge);border-radius:8px;
   </div>
 </section>
 
-<section class="pane drums" aria-label="드럼 스텝">
+<section class="pane drums" id="drumPane" aria-label="드럼 스텝">
+  <div class="dhd"><button class="fold" id="drFold" aria-expanded="true" aria-controls="ds"><span class="chev" aria-hidden="true"></span>드럼 스텝</button><span class="dsum" id="dsum"></span></div>
   <div class="ds" id="ds">
     <div class="inner">
       <div class="dlab" id="dlab"></div>
@@ -525,7 +542,7 @@ let RH=16,focusMode=false,ghostOn=false,saveZoom=null;
 const NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
 const INST={grand:'Grand piano (Salamander 샘플)',piano:'Piano (stiff string 합성)',epiano:'E-piano (FM)',guitar:'Guitar (Karplus-Strong)',ebass:'Electric bass (Karoryfer 샘플)',ebassks:'Electric bass (Karplus-Strong 합성)',synth:'Synth lead',bass:'Synth bass'};
 const INSTS={grand:'Grand piano',piano:'Piano (합성)',epiano:'E-piano',guitar:'Guitar',ebass:'Electric bass',ebassks:'Bass (합성)',synth:'Synth lead',bass:'Synth bass'};
-const DR=[['kick','Kick'],['snare','Snare'],['clap','Clap'],['chh','Hat'],['ohh','Open hat'],['tom','Tom']];
+const DR=[['kick','Kick'],['snare','Snare'],['rim','Cross stick'],['clap','Clap'],['chh','Hat'],['ohh','Open hat'],['ride','Ride'],['crash','Crash'],['tom','Tom']];
 const DEFN=['Keys','Bass','Lead','Guitar 2'],DEFI=['grand','ebass','guitar','guitar'],NTR=DEFN.length;  /* melodic tracks: older 3-track songs get an empty 4th */
 const SEND={grand:.18,piano:.2,epiano:.16,guitar:.18,ebass:.03,ebassks:.03,synth:.14,bass:.02};
 /* tone parameters per instrument: [key, label, unit, min, max, step, default]. "release" only shapes playback, the rest shape rendering. */
@@ -546,7 +563,10 @@ const DTONE={
   clap:[['level','레벨','dB',-30,12,.5,0],['freq','필터 중심','Hz',500,3000,10,1250],['spread','손뼉 간격','ms',4,25,.5,11],['decay','감쇠','ms',100,800,10,300]],
   chh:[['level','레벨','dB',-30,12,.5,0],['hp','밝기 (highpass)','Hz',2000,12000,100,7200],['decay','감쇠','ms',15,250,5,55]],
   ohh:[['level','레벨','dB',-30,12,.5,0],['hp','밝기 (highpass)','Hz',2000,12000,100,7200],['decay','감쇠','ms',100,1200,10,420]],
-  tom:[['level','레벨','dB',-30,12,.5,0],['pitch','피치','Hz',70,400,1,190],['drop','피치 하강','%',0,70,1,40],['decay','감쇠','ms',100,1200,10,420]]
+  tom:[['level','레벨','dB',-30,12,.5,0],['pitch','피치','Hz',70,400,1,190],['drop','피치 하강','%',0,70,1,40],['decay','감쇠','ms',100,1200,10,420]],
+  rim:[['level','레벨','dB',-30,12,.5,0],['tone','딸깍 피치','Hz',400,2500,10,1650],['decay','감쇠','ms',10,200,5,45]],
+  ride:[['level','레벨','dB',-30,12,.5,0],['hp','밝기 (highpass)','Hz',2000,12000,100,5200],['ping','핑 (스틱 소리)','',0,1,.01,.55],['decay','감쇠','ms',300,4000,50,1700]],
+  crash:[['level','레벨','dB',-30,12,.5,0],['hp','밝기 (highpass)','Hz',1500,10000,100,3600],['decay','감쇠','ms',500,6000,50,2600]]
 };
 /* acoustic kit (sampled) parameters per voice */
 const AT=[['level','레벨','dB',-30,12,.5,0],['tune','튜닝','반음',-12,12,.5,0],['len','길이 (뮤트)','%',5,100,1,100],['bright','밝기 (lowpass)','Hz',800,20000,100,20000]];
@@ -600,7 +620,7 @@ function demo(){
 }
 function normalize(o){
   o=o&&typeof o==='object'?o:{};
-  const out={bpm:Math.round(clamp(num(o.bpm,96),40,220)),bars:BARS.includes(+o.bars)?+o.bars:4,swing:Math.round(clamp(num(o.swing,0),0,60)),tracks:[],drums:{vol:.75,mute:false,steps:{}}};
+  const out={bpm:Math.round(clamp(num(o.bpm,96),40,220)),bars:BARS.includes(+o.bars)?+o.bars:4,swing:Math.round(clamp(num(o.swing,0),0,100)),swingGrid:+o.swingGrid===8?8:16,tracks:[],drums:{vol:.75,mute:false,steps:{}}};
   for(let i=0;i<NTR;i++){
     const t=(Array.isArray(o.tracks)&&o.tracks[i]&&typeof o.tracks[i]==='object')?o.tracks[i]:{};
     const notes=(Array.isArray(t.notes)?t.notes:[]).filter(n=>n&&typeof n==='object').map(n=>({p:Math.round(num(n.p,NaN)),s:Math.max(0,Math.round(num(n.s,0))),l:Math.max(1,Math.round(num(n.l,1))),v:clamp(num(n.v,.8),.05,1),...(ARTS[n.a]?{a:n.a}:{}),...(num(n.d,0)>0?{d:Math.round(clamp(num(n.d,0),0,120))}:{})})).filter(n=>n.p>=LOW&&n.p<=HIGH&&n.s<MAXSTEP);
@@ -937,7 +957,7 @@ function bassVoice(q,out,p,t,dur,v,a){
 function noise(t,len){const s=ctx.createBufferSource();s.buffer=noiseBuf;s.start(t,Math.random()*.5);s.stop(t+len);hold(s,t+len);return s;}
 function env(g,t,peak,dec){peak=Math.max(peak,.0002);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+dec);}
 /* Acoustic kit: Versilian Community Sample Library (CC0), two round-robin takes per piece */
-const KG={kick:1,snare:.85,clap:.55,chh:.4,ohh:.32,tom:.75},KIT_GAIN=1;
+const KG={kick:1,snare:.85,rim:.85,clap:.55,chh:.4,ohh:.32,ride:.55,crash:.9,tom:.75},KIT_GAIN=1;
 const kbuf={},rrI={};let kload=null,kfail=false;
 function loadKit(){
   if(kload||kfail||!ctx)return kload;const jobs=[];
@@ -979,6 +999,18 @@ function drum(id,t,v,out=dbus.inp){
     noise(t,dec+.03).connect(filt('highpass',q.hp)).connect(g).connect(ch).connect(out);
     if(open)lastOpen={g:ch,t};
     else if(lastOpen&&lastOpen.t<t){lastOpen.g.gain.setValueAtTime(1,t);lastOpen.g.gain.setTargetAtTime(0,t,.008);lastOpen=null;}
+  }else if(id==='rim'){
+    const dec=q.decay/1000,o=osc('triangle',q.tone*.5),og=ctx.createGain(),ng=ctx.createGain();
+    env(og,t,.7*L,dec*.8);o.connect(filt('highpass',q.tone*.35)).connect(og).connect(out);o.start(t);o.stop(t+dec+.02);hold(o,t+dec+.02);
+    env(ng,t,.55*L,dec*.5);noise(t,dec+.02).connect(filt('bandpass',q.tone,2.2)).connect(ng).connect(out);
+  }else if(id==='ride'||id==='crash'){
+    /* six detuned square waves (the classic analog cymbal trick) for the metal, plus noise wash for the crash and a stick ping for the ride */
+    const dec=q.decay/1000,ride=id==='ride',mix=ctx.createGain(),hp=filt('highpass',q.hp),g=ctx.createGain(),end=t+dec+.05;mix.gain.value=.12;
+    for(const f of [205.3,304.4,369.6,522.7,540,800]){const o=osc('square',f*(ride?1.6:1.15));o.connect(mix);o.start(t);o.stop(end);hold(o,end);}
+    mix.connect(hp).connect(g).connect(out);
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime((ride?.55:.3)*L,t+(ride?.002:.006));g.gain.exponentialRampToValueAtTime(.0001,t+dec);
+    if(!ride){const ng=ctx.createGain();ng.gain.setValueAtTime(.0001,t);ng.gain.linearRampToValueAtTime(.32*L,t+.008);ng.gain.exponentialRampToValueAtTime(.0001,t+dec*.8);noise(t,dec).connect(filt('highpass',q.hp*1.4)).connect(ng).connect(out);}
+    else if(q.ping>0){const pg=ctx.createGain();env(pg,t,.6*q.ping*L,.12);mix.connect(filt('bandpass',3400,4)).connect(pg).connect(out);}
   }else if(id==='tom'){
     const dec=q.decay/1000,o=osc('sine',q.pitch),g=ctx.createGain();o.frequency.setValueAtTime(q.pitch,t);o.frequency.exponentialRampToValueAtTime(q.pitch*(1-q.drop/100),t+.25);
     env(g,t,.8*L,dec);o.connect(g).connect(out);o.start(t);o.stop(t+dec+.03);hold(o,t+dec+.03);
@@ -990,12 +1022,19 @@ function fire(st,t,sd){
   S.tracks.forEach((tr,i)=>{if(!audible(tr))return;const q=toneOf(tr);for(const n of tr.notes)if(n.s===st)voice(tr.inst,q,buses[i].inp,n.p,t+(n.d||0)/1000,n.l*sd,n.v,n.a);});
   if(audible(S.drums))for(const [id] of DR)if(S.drums.steps[id].includes(st))drum(id,t,1);
 }
+/* swing: the off-beat note of each pair (8ths or 16ths) is pushed late; notes in between follow proportionally.
+   0 = straight, 67 ≈ triplet shuffle (2:1), 100 = dotted (3:1). Returns the shift in 16th steps. */
+function swingOff(st){
+  if(!S.swing)return 0;const g=S.swingGrid===8?2:1,x=st%(2*g),d=.5*S.swing/100*g;
+  return (x<g?x*(g+d)/g:(g+d)+(x-g)*(g-d)/g)-x;
+}
+const swingFeel=v=>v===0?'곧게':v<30?'살짝':v<55?'가볍게 튐':v<75?'셔플 (셋잇단)':'강하게 (점음표)';
 function tick(){
   if(!playing)return;
   const sd=stepDur(),T=total(),now=ctx.currentTime;
   if(cur>=T)cur=0;
   if(nextT<now-.05)nextT=now+.02;
-  while(nextT<now+.12){const sp=loopOn&&span();if(sp&&(cur<sp.a||cur>=sp.b))cur=sp.a;const sw=cur%2?S.swing/100*sd*.5:0;fire(cur,nextT+sw,sd);queue.push({s:cur,t:nextT});nextT+=sd;cur=(cur+1)%T;}
+  while(nextT<now+.12){const sp=loopOn&&span();if(sp&&(cur<sp.a||cur>=sp.b))cur=sp.a;const sw=swingOff(cur)*sd;fire(cur,nextT+sw,sd);queue.push({s:cur,t:nextT});nextT+=sd;cur=(cur+1)%T;}
   prune();
 }
 function prep(){const miss=neededBufs();if(miss.length){warmQ=[];for(const w of miss)getBuf(w[0],w[2],w[1]);warming=false;say('');}}
@@ -1105,7 +1144,7 @@ function drawDrums(){
   vlines(g,T,H);rngOverlay(g,H);
   g.fillStyle=P.ink;
   DR.forEach(([id],r)=>{for(const s of S.drums.steps[id])if(s<T){rr(g,s*CW+3,r*DRH+6,CW-6,DRH-12,3);g.fill();}});
-  boxDrums(g);ghostDrums(g);
+  boxDrums(g);ghostDrums(g);drumSum();
 }
 function drawScope(){
   const box=scope.parentElement,W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
@@ -1186,9 +1225,9 @@ function renderTracks(){
     <div class="row"><div class="pick" style="cursor:default"><i></i><b>Drums</b><small>아래 스텝 그리드</small></div><button class="tbtn" data-tone="d" aria-pressed="${toneOpen==='d'}" title="드럼 음색 편집">음색</button><button class="solo${S.drums.solo?' is':''}" data-s="d" aria-pressed="${!!S.drums.solo}" title="드럼만 재생 (Ctrl/⌘+클릭: 여러 트랙)">Solo</button><button class="mute${S.drums.mute?' is':''}" data-m="d" aria-pressed="${S.drums.mute}">Mute</button></div>
     <div class="row"><select id="kitSel" data-kit aria-label="드럼 킷">${Object.entries(KITS).map(([k,v])=>`<option value="${k}" title="${v}"${S.drums.kit===k?' selected':''}>${v.split(' (')[0]}</option>`).join('')}</select><label class="vol"><span id="vvd">${dbLabel(gainToDb(S.drums.vol))}</span><input id="volD" type="range" min="${VMIN}" max="${VMAX}" step=".5" value="${gainToDb(S.drums.vol)}" data-v="d" aria-label="드럼 볼륨"></label></div></div>`;
   S.tracks.forEach((t,i)=>{$('#inst'+i).value=t.inst;});
-  renderTrkSeg();
+  renderTrkSeg();renderChips();
 }
-function syncCtl(){$('#vzoom').value=RH;$('#bpm').value=S.bpm;$('#bars').value=S.bars;$('#swing').value=S.swing;$('#swingOut').textContent=S.swing+'%';$('#zoom').value=CW;
+function syncCtl(){$('#vzoom').value=RH;$('#bpm').value=S.bpm;$('#bars').value=S.bars;$('#swing').value=S.swing;$('#swingG').value=S.swingGrid;$('#swingOut').textContent=S.swing+'%';$('#swingOut').title=swingFeel(S.swing);$('#zoom').value=CW;
   for(const b of document.querySelectorAll('#lens button'))b.setAttribute('aria-pressed',+b.dataset.l===noteLen);}
 function buildStatic(){
   $('#lens').innerHTML=LENS.map(([l,t])=>`<button data-l="${l}" aria-pressed="false">${t}</button>`).join('');
@@ -1234,7 +1273,9 @@ $('#redo').addEventListener('click',redo);
 $('#bpm').addEventListener('input',e=>{const v=num(e.target.value,NaN);if(v>=40&&v<=220){S.bpm=Math.round(v);save();}});
 $('#bpm').addEventListener('change',e=>{S.bpm=Math.round(clamp(num(e.target.value,S.bpm),40,220));e.target.value=S.bpm;save();if(!playing)showPos(pausedAt!=null?pausedAt:0);});
 $('#bars').addEventListener('change',e=>{const before=snap();S.bars=+e.target.value;commit(before);if(cur>=total())cur=0;if(rng&&rng.a>=total())rng=null;else if(rng)rng.b=Math.min(rng.b,total());if(box&&box.a>=total())box=null;else if(box)box.b=Math.min(box.b,total());draw();syncSel();});
-$('#swing').addEventListener('input',e=>{S.swing=+e.target.value;$('#swingOut').textContent=S.swing+'%';save();});
+$('#swing').addEventListener('input',e=>{S.swing=+e.target.value;$('#swingOut').textContent=S.swing+'%';$('#swingOut').title=swingFeel(S.swing);save();});
+$('#swing').addEventListener('change',()=>note(`스윙 ${S.swing}% (${S.swingGrid}분): ${swingFeel(S.swing)}`));
+$('#swingG').addEventListener('change',e=>{S.swingGrid=+e.target.value;save();note(`스윙을 ${S.swingGrid}분음표 기준으로 바꿨어요. ${S.swingGrid===8?'뒷박 8분음표(&)가 뒤로 밀려요.':'16분음표 사이사이가 뒤로 밀려요.'}`);});
 $('#zoom').addEventListener('input',e=>{const c=rs.scrollLeft/CW;CW=+e.target.value;draw();rs.scrollLeft=c*CW;});
 $('#lens').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;noteLen=+b.dataset.l;syncCtl();});
 $('#clearT').addEventListener('click',()=>{const before=snap(),nm=S.tracks[active].name;S.tracks[active].notes=[];sel=null;commit(before);draw();note(`${nm} 트랙만 비웠어요. 다른 트랙과 드럼은 그대로예요.`);});
@@ -1544,7 +1585,7 @@ function prettyCur(){
   const tr=S.tracks.map(t=>{const ns=t.notes.slice().sort((a,b)=>a.s-b.s||a.p-b.p).map(n=>`      {"p":${n.p},"s":${n.s},"l":${n.l},"v":${+n.v.toFixed(2)}${n.a?`,"a":"${n.a}"`:''}}`).join(',\n');
     return `    {"name":${JSON.stringify(t.name)},"inst":"${t.inst}","vol":${+t.vol.toFixed(2)},"mute":${t.mute},"tone":${JSON.stringify(t.tone||{})},"notes":[${ns?'\n'+ns+'\n    ':''}]}`;}).join(',\n');
   const dr=DR.map(([id])=>`      "${id}":[${S.drums.steps[id].join(',')}]`).join(',\n');
-  return `{\n  "bpm":${S.bpm},"bars":${S.bars},"swing":${S.swing},\n  "tracks":[\n${tr}\n  ],\n  "drums":{"vol":${+S.drums.vol.toFixed(2)},"mute":${S.drums.mute},"kit":"${S.drums.kit}","atone":${JSON.stringify(S.drums.atone||{})},"tone":${JSON.stringify(S.drums.tone||{})},"steps":{\n${dr}\n  }}\n}`;
+  return `{\n  "bpm":${S.bpm},"bars":${S.bars},"swing":${S.swing},"swingGrid":${S.swingGrid},\n  "tracks":[\n${tr}\n  ],\n  "drums":{"vol":${+S.drums.vol.toFixed(2)},"mute":${S.drums.mute},"kit":"${S.drums.kit}","atone":${JSON.stringify(S.drums.atone||{})},"tone":${JSON.stringify(S.drums.tone||{})},"steps":{\n${dr}\n  }}\n}`;
 }
 const jmsg=m=>{$('#jmsg').textContent=m;};
 $('#jd').addEventListener('toggle',()=>{if($('#jd').open){$('#jt').value=pretty();jmsg('');}});
@@ -1559,6 +1600,25 @@ $('#japply').addEventListener('click',()=>{
   const n=S.tracks.reduce((a,t)=>a+t.notes.length,0);jmsg(`적용했어요. 노트 ${n}개, ${S.bars}마디.`);
 });
 
+/* ---------- fold the track cards (chips stay for switching) and the drum grid; remembered per browser ---------- */
+const UIK='note-sketchpad-ui';let UI={tf:matchMedia('(max-width:700px)').matches,df:false};try{Object.assign(UI,JSON.parse(localStorage.getItem(UIK)||'{}'));}catch(e){}  /* phones start with the cards folded */
+function applyFold(){
+  document.body.classList.toggle('tfold',!!UI.tf);document.body.classList.toggle('dfold',!!UI.df);
+  $('#trFold').setAttribute('aria-expanded',!UI.tf);$('#drFold').setAttribute('aria-expanded',!UI.df);
+  $('#trFold').title=UI.tf?'트랙 카드 펼치기':'트랙 카드 접기 (이름 칩만 남아요)';$('#drFold').title=UI.df?'드럼 스텝 펼치기':'드럼 스텝 접기';
+  try{localStorage.setItem(UIK,JSON.stringify(UI));}catch(e){}
+}
+function renderChips(){
+  if(!S)return;$('#trChips').innerHTML=S.tracks.map((t,i)=>`<button data-i="${i}" aria-pressed="${i===active}" class="${audible(t)?'':'silent'}" style="--c:var(--k${i+1})"><i></i>${esc(t.name)}</button>`).join('');
+}
+function drumSum(){
+  if(!S)return;const parts=DR.map(([id,n])=>[n,S.drums.steps[id].filter(x=>x<total()).length]).filter(x=>x[1]);
+  $('#dsum').textContent=UI.df?(parts.length?parts.map(([n,c])=>`${n} ${c}`).join(' · '):'비어 있음'):'';
+}
+$('#trFold').addEventListener('click',()=>{UI.tf=!UI.tf;applyFold();renderChips();});
+$('#drFold').addEventListener('click',()=>{UI.df=!UI.df;applyFold();drumSum();if(!UI.df)requestAnimationFrame(draw);});
+$('#trChips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)selectTrack(+b.dataset.i);});
+applyFold();
 /* ---------- chord stamp: pick a chord, click the roll, the notes land there for the active track ----------
    voicing follows the instrument (keys: close position near the click · guitar: a playable 4–6 string shape · bass: the root),
    and the pattern decides how it is played (block, strums with per-string delay d in ms, arpeggios, finger picking, bass figures). */
@@ -1689,7 +1749,7 @@ function chordGhost(g){
 }
 chordSync();
 CHREADY=true;
-if(/debug/.test(location.search))window.__chDbg={CH,chordVoicing,chordNotes,chName,chordSync};
+if(/debug/.test(location.search))window.__chDbg={CH,chordVoicing,chordNotes,chName,chordSync,swingOff,kbuf};
 /* ---------- audio → notes. Everything runs in this browser: the file is decoded, analysed and dropped here, never uploaded.
    Pitched tracks use Spotify's Basic Pitch (Apache-2.0, TensorFlow.js, loaded on first use).
    Drums use a small onset detector (kick / snare / hat by frequency band). BPM and beat phase come from an onset envelope. */
