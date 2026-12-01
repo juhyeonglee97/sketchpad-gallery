@@ -72,6 +72,8 @@ body.focus .secbar{display:none}
 .chordbar .seg button{padding:0 8px;min-width:34px}
 .chordbar select{height:32px;border:1px solid var(--edge);border-radius:6px;background:var(--bg);color:var(--ink);font-size:14px;padding:0 6px}
 .chordbar .chhint{font-size:12px}
+.chordbar .chadd{background:var(--acc);border-color:var(--acc);color:#121315;font-weight:700}.chordbar .chadd kbd{font:600 10px Barlow,sans-serif;opacity:.75;margin-left:4px}
+.chordbar .chcur{font-variant-numeric:tabular-nums;color:var(--ink)}
 .chordbar .choct{display:inline-flex;align-items:center;gap:4px}.chordbar .choct b{min-width:2.2em;text-align:center;font-variant-numeric:tabular-nums}.chordbar .choct .sm{min-width:32px;padding:0 6px}
 .chordbar input[type=checkbox]{width:auto;height:auto;margin:0 4px 0 0;accent-color:var(--ink)}
 .chording #grid{cursor:copy!important}
@@ -387,7 +389,9 @@ textarea{width:100%;height:220px;border:1px solid var(--edge);border-radius:8px;
   </div>
   <div class="bar chordbar" id="chordBar" hidden>
     <b class="chname" id="chName" aria-live="polite">Am</b>
-    <button class="sm" id="chHear" type="button" title="지금 고른 코드 들어 보기">들어 보기</button>
+    <button class="sm" id="chHear" type="button" title="지금 고른 코드를 치는 법대로 들어 보기">들어 보기</button>
+    <button class="sm chadd" id="chAdd" type="button" title="커서 자리에 추가 (Enter) · 재생 중이면 지금 들리는 박에">＋ 추가 <kbd>Enter</kbd></button>
+    <span class="lab chcur" id="chCur" title="Enter로 찍힐 자리"></span>
     <div class="seg chroots" id="chRoots" role="group" aria-label="근음"></div>
     <div class="seg chqs" id="chQs" role="group" aria-label="코드 종류"></div>
     <label class="lab">베이스 <select id="chBass" aria-label="베이스 음 (슬래시 코드)"></select></label>
@@ -395,10 +399,11 @@ textarea{width:100%;height:220px;border:1px solid var(--edge);border-radius:8px;
     <label class="lab">길이 <select id="chLen"><option value="4">1박</option><option value="8">2박</option><option value="16">1마디</option><option value="32">2마디</option></select></label>
     <label class="lab" id="chGapL">간격 <select id="chGap"><option value="2">8분</option><option value="1">16분</option></select></label>
     <label class="lab">보이싱 <select id="chVoi"><option value="auto">자동</option><option value="keys">건반</option><option value="guitar">기타</option><option value="bass">베이스</option></select> <span id="chVoiNow"></span></label>
-    <span class="lab choct" role="group" aria-label="옥타브">옥타브 <button class="sm" id="chOctDn" type="button" title="한 옥타브 아래로">▼</button><b id="chOctV" aria-live="polite">0</b><button class="sm" id="chOctUp" type="button" title="한 옥타브 위로">▲</button></span>
+    <label class="lab"><input type="checkbox" id="chAbs"> 높이 고정</label>
+    <span class="lab choct" role="group" aria-label="옥타브"><span id="chOctL">옥타브</span> <button class="sm" id="chOctDn" type="button" title="한 옥타브 아래로">▼</button><b id="chOctV" aria-live="polite">0</b><button class="sm" id="chOctUp" type="button" title="한 옥타브 위로">▲</button></span>
     <label class="lab" id="chDblL">옥타브 겹치기 <select id="chDbl"><option value="">없음</option><option value="bass">근음 아래로</option><option value="top">맨 위 음 위로</option><option value="both">근음 아래 + 맨 위 음 위</option><option value="all">코드 전체 한 옥타브 위</option></select></label>
     <label class="lab"><input type="checkbox" id="chRepl"> 그 자리 노트 바꾸기</label>
-    <span class="lab chhint">롤을 클릭하면 그 박에 찍혀요 · 클릭한 높이 근처로 놓여요 · Shift: 16분 단위 · Esc·우클릭: 끝내기</span>
+    <span class="lab chhint" id="chHint"></span>
   </div>
   <div class="bar selbar">
     <span class="lab" id="rngInfo"></span>
@@ -1378,6 +1383,7 @@ document.addEventListener('keydown',e=>{
   if(mod&&(k==='c'||k==='C')&&span()){e.preventDefault();copySel();return;}
   if(mod&&(k==='v'||k==='V')&&clip){e.preventDefault();beginPlace();return;}
   if(mod&&(k==='d'||k==='D')&&span()){e.preventDefault();dupSel();return;}
+  if(CHREADY&&CH.on&&k==='Enter'&&!mod){e.preventDefault();chordAddNow();return;}
   if(k==='Escape'){if(CHREADY&&CH.on){chordMode(false);return;}if(placing){endPlace();return;}if(!sel&&span()){clearSel();return;}if(!sel&&focusMode){setFocus(false);return;}}
   if(!mod&&!e.altKey&&(k==='f'||k==='F')){e.preventDefault();setFocus(!focusMode);return;}
   if(box&&!mod&&(k==='Delete'||k==='Backspace'||k.startsWith('Arrow'))){e.preventDefault();boxEdit(k,e.shiftKey);return;}
@@ -1612,6 +1618,7 @@ function applyFold(){
   try{localStorage.setItem(UIK,JSON.stringify(UI));}catch(e){}
 }
 function renderChips(){
+  if(typeof CHREADY!=='undefined'&&CHREADY&&CH.on)chordSync();
   if(!S)return;$('#trChips').innerHTML=S.tracks.map((t,i)=>`<button data-i="${i}" aria-pressed="${i===active}" class="${audible(t)?'':'silent'}" style="--c:var(--k${i+1})"><i></i>${esc(t.name)}</button>`).join('');
 }
 function drumSum(){
@@ -1629,8 +1636,8 @@ var CHREADY=false;
 const CQ=[['','M',[0,4,7]],['m','m',[0,3,7]],['7','7',[0,4,7,10]],['maj7','M7',[0,4,7,11]],['m7','m7',[0,3,7,10]],['sus2','sus2',[0,2,7]],['sus4','sus4',[0,5,7]],['7sus4','7sus4',[0,5,7,10]],['6','6',[0,4,7,9]],['m6','m6',[0,3,7,9]],['add9','add9',[0,4,7,14]],['9','9',[0,4,7,10,14]],['m9','m9',[0,3,7,10,14]],['dim','dim',[0,3,6]],['dim7','dim7',[0,3,6,9]],['m7b5','m7♭5',[0,3,6,10]],['aug','aug',[0,4,8]]];
 const CPAT=[['block','한 번에 (블록)'],['down','스트럼 ↓'],['up','스트럼 ↑'],['rhythm','리듬 스트럼 (↓ ↓↑ ↑↓↑)'],['eighth','8비트 다운 스트럼'],['arpUp','아르페지오 ↑'],['arpDown','아르페지오 ↓'],['arpUD','아르페지오 ↑↓'],['finger','핑거 피킹 (베이스+고음)'],['root','근음만'],['root8','근음 8비트'],['root5','근음–5도 교대']];
 const GSTR=[40,45,50,55,59,64],STRUM=14;
-const CH={on:false,root:9,q:'m',bass:-1,pat:'block',len:16,gap:2,voi:'auto',oct:0,dbl:'',repl:true,hover:null};
-try{const st=JSON.parse(localStorage.getItem('note-sketchpad-chord')||'{}');if(st.lh&&!st.dbl)st.dbl='bass';delete st.lh;Object.assign(CH,st,{on:false,hover:null});}catch(e){}
+const CH={on:false,root:9,q:'m',bass:-1,pat:'block',len:16,gap:2,voi:'auto',oct:0,dbl:'',repl:true,abs:true,band:{keys:3,guitar:0,bass:0},cur:0,hover:null};
+try{const st=JSON.parse(localStorage.getItem('note-sketchpad-chord')||'{}');if(st.lh&&!st.dbl)st.dbl='bass';delete st.lh;Object.assign(CH,st,{on:false,hover:null,cur:0});if(!CH.band||typeof CH.band!=='object')CH.band={keys:3,guitar:0,bass:0};}catch(e){}
 const chSave=()=>{try{const {on,hover,...k}=CH;localStorage.setItem('note-sketchpad-chord',JSON.stringify(k));}catch(e){}};
 const chQ=()=>CQ.find(x=>x[0]===CH.q)||CQ[0];
 const chFifth=()=>{const iv=chQ()[2];return iv.includes(7)?7:iv.includes(6)?6:iv.includes(8)?8:7;},chBpc=()=>CH.bass>=0?CH.bass:CH.root;
@@ -1651,7 +1658,7 @@ function keysVoicing(t){
 }
 /* guitar: search 4-fret windows on a standard-tuned neck for a contiguous 4–6 string shape with the bass on the lowest string */
 let bestFr=null;
-function guitarVoicing(t){
+function guitarVoicing(t,want){
   bestFr=null;
   const q=chQ()[2],pcs=new Set(q.map(i=>(CH.root+i)%12)),bpc=CH.bass>=0?CH.bass:CH.root,allow=new Set([...pcs,bpc]);
   let need=[...new Set(q.filter(i=>!(i===7&&q.length>=4)).map(i=>(CH.root+i)%12))];
@@ -1671,7 +1678,7 @@ function guitarVoicing(t){
             const fretted=fr.filter(f=>f>0),span=fretted.length?Math.max(...fretted)-Math.min(...fretted):0;if(span>3)return;
             if(new Set(ps).size!==ps.length)return;
             if(fretted.length>4){const mf=Math.min(...fretted),bs0=fr.findIndex(f=>f===mf);if(fr.slice(bs0).some(f=>f===0)||1+fretted.filter(f=>f>mf).length>4)return;}
-            const sc=ps.length*1.2+(pos<=3?opens*.6:-opens)-span*.4-pos*.15-Math.abs(avg-t)*.4;
+            const sc=ps.length*1.2+(pos<=3?opens*.6:-opens)-span*.4-pos*.15-(want!=null?Math.abs(ps[0]-want)*4+Math.abs(avg-t)*.1:Math.abs(avg-t)*.4);
             if(sc>bs){bs=sc;best=ps;bestFr={b,fr};}return;}
           for(const f of rest[i])walk(i+1,acc.concat(f));
         };
@@ -1683,10 +1690,25 @@ function guitarVoicing(t){
   return best||keysVoicing(t);
 }
 function bassRoot(t){return near(CH.bass>=0?CH.bass:CH.root,clamp(t,LOW,55),LOW,60);}
-function baseVoicing(t){const k=chKind();if(k==='guitar')return guitarVoicing(t);if(k==='bass'){const b=bassRoot(t);if(b==null)return [];let r=b;while(r%12!==CH.root)r++;const f=r+chFifth();return [...new Set(CH.bass>=0?[b,r,f]:[b,f,b+12])].filter(p=>p<=HIGH).sort((x,y)=>x-y);}return keysVoicing(t);}
+/* 높이 고정: bands start at C for keys (C3–B3 …), at E for guitar and bass (guitar E2–D♯3 holds the open-chord basses) */
+const BAND={keys:{base:n=>12*(n+1),lo:2,hi:4},guitar:{base:n=>40+12*n,lo:0,hi:1},bass:{base:n=>28+12*n,lo:0,hi:2}};
+function absBass(){const k=chKind(),B=BAND[k],n=clamp(CH.band[k]??(k==='keys'?3:0),B.lo,B.hi),base=B.base(n);return base+((chBpc()-base%12+12)%12);}
+const pname=p=>NAMES[p%12]+(Math.floor(p/12)-1);
+function absVoicing(){
+  const k=chKind(),b=absBass(),iv=chQ()[2];let r=b;while(r%12!==CH.root)r++;
+  const stack=()=>CH.bass>=0?[b,...iv.map(i=>r+i)]:iv.map(i=>b+i);
+  let V;
+  if(k==='guitar'){V=guitarVoicing(b+9,b);if(!V.length||V[0]!==b)V=stack();}   /* no guitar shape on that exact bass: same notes, stacked like keys */
+  else if(k==='bass'){const f=r+chFifth();V=CH.bass>=0?[b,r,f]:[b,f,b+12];}
+  else V=stack();
+  /* the bass note stays where it was asked for; anything above the top of the roll folds down an octave */
+  V=[b,...V.filter(p=>p!==b).map(p=>{while(p>HIGH)p-=12;return p;}).filter(p=>p>b)];
+  return [...new Set(V)].sort((x,y)=>x-y);
+}
+function baseVoicing(t){if(CH.abs)return absVoicing();const k=chKind();if(k==='guitar')return guitarVoicing(t);if(k==='bass'){const b=bassRoot(t);if(b==null)return [];let r=b;while(r%12!==CH.root)r++;const f=r+chFifth();return [...new Set(CH.bass>=0?[b,r,f]:[b,f,b+12])].filter(p=>p<=HIGH).sort((x,y)=>x-y);}return keysVoicing(t);}
 /* octave shift moves the whole voicing; doubling adds the bass below and/or the top (or the whole chord) an octave up */
 function chordVoicing(t){
-  let V=baseVoicing(t).map(p=>p+12*(CH.oct||0));if(!V.length)return V;
+  let V=baseVoicing(t).map(p=>p+12*(CH.abs?0:(CH.oct||0)));if(!V.length)return V;
   if(chKind()!=='bass'&&CH.dbl){
     const add=[],lo=V[0],hi=V[V.length-1],bpc=CH.bass>=0?CH.bass:CH.root;
     if(CH.dbl==='bass'||CH.dbl==='both'){const b=under(lo,bpc);if(b!==null)add.push(b);}
@@ -1727,11 +1749,14 @@ function chordStop(){
 }
 function chordPlay(){
   if(chPrev){chordStop();return;}
-  if(!initAudio())return;ctx.resume();
-  const tr=S.tracks[active],q=toneOf(tr),ns=chordNotes(0,chTarget(),CH.len);if(!ns.length){note('이 높이에는 코드가 들어가지 않아요.');return;}
-  const g=ctx.createGain();g.connect(pbus.inp);pbus.send.gain.value=SEND[tr.inst];setFx(pbus,q);
+  const ns=chordNotes(0,chTarget(),CH.len);if(!ns.length){note('이 높이에는 코드가 들어가지 않아요.');return;}
+  playNotes(ns,0);
+}
+function playNotes(ns,s0){
+  if(!initAudio())return;ctx.resume();chordStop();
+  const tr=S.tracks[active],q=toneOf(tr),g=ctx.createGain();g.connect(pbus.inp);pbus.send.gain.value=SEND[tr.inst];setFx(pbus,q);
   const sd=60/S.bpm/4,t0=ctx.currentTime+.05;
-  for(const n of ns)voice(tr.inst,q,g,n.p,t0+(n.s+swingOff(n.s))*sd+(n.d||0)/1000,n.l*sd,n.v);
+  for(const n of ns)voice(tr.inst,q,g,n.p,t0+(n.s-s0+swingOff(n.s)-swingOff(s0))*sd+(n.d||0)/1000,n.l*sd,n.v);
   chPrev={g,timer:setTimeout(()=>{chPrev=null;$('#chHear').textContent='들어 보기';$('#chHear').setAttribute('aria-pressed','false');},(CH.len*sd+.4)*1000)};
   $('#chHear').textContent='■ 멈춤';$('#chHear').setAttribute('aria-pressed','true');
 }
@@ -1746,7 +1771,11 @@ function chordSync(){
   $('#chName').textContent=chName();
   for(const b of $('#chRoots').children)b.setAttribute('aria-pressed',+b.dataset.r===CH.root);
   for(const b of $('#chQs').children)b.setAttribute('aria-pressed',b.dataset.q===CH.q);
-  $('#chBass').value=CH.bass;$('#chPat').value=CH.pat;$('#chLen').value=CH.len;$('#chGap').value=CH.gap;$('#chVoi').value=CH.voi;$('#chDbl').value=CH.dbl||'';$('#chOctV').textContent=(CH.oct>0?'+':'')+CH.oct;$('#chOctDn').disabled=CH.oct<=-2;$('#chOctUp').disabled=CH.oct>=2;$('#chRepl').checked=CH.repl;
+  $('#chBass').value=CH.bass;$('#chPat').value=CH.pat;$('#chLen').value=CH.len;$('#chGap').value=CH.gap;$('#chVoi').value=CH.voi;$('#chDbl').value=CH.dbl||'';$('#chAbs').checked=CH.abs;
+  if(CH.abs&&S){const kd=chKind(),B=BAND[kd],n=CH.band[kd]??0;$('#chOctL').textContent='베이스 음';$('#chOctV').textContent=pname(absBass());$('#chOctDn').disabled=n<=B.lo;$('#chOctUp').disabled=n>=B.hi;}
+  else{$('#chOctL').textContent='옥타브';$('#chOctV').textContent=(CH.oct>0?'+':'')+CH.oct;$('#chOctDn').disabled=CH.oct<=-2;$('#chOctUp').disabled=CH.oct>=2;}
+  $('#chHint').textContent=(CH.abs?'롤의 어느 높이를 눌러도 이 높이로 찍혀요':'클릭한 높이 근처로 놓여요')+' · Shift: 16분 단위 · Esc·우클릭: 끝내기';
+  if(S)$('#chCur').textContent='▶ '+barBeat(Math.min(CH.cur||0,total()-1));$('#chRepl').checked=CH.repl;
   const k=S?chKind():'keys';$('#chGapL').hidden=!/^arp|finger/.test(CH.pat);$('#chDblL').hidden=k==='bass';
   $('#chVoiNow').textContent=CH.voi==='auto'?`(${{keys:'건반',guitar:'기타',bass:'베이스'}[k]})`:'';
 }
@@ -1761,7 +1790,9 @@ $('#chQs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 for(const [id,key,cv] of [['#chBass','bass',Number],['#chPat','pat',String],['#chLen','len',Number],['#chGap','gap',Number],['#chVoi','voi',String]])
   $(id).addEventListener('change',e=>{CH[key]=cv(e.target.value);chSave();chordSync();drawRoll();if(key==='pat'||key==='gap'||key==='len'){chordStop();chordPlay();}else if(key==='bass'||key==='voi')chordHearNow();});
 $('#chDbl').addEventListener('change',e=>{CH.dbl=e.target.value;chSave();chordHearNow();drawRoll();});
-const chOct=k=>{CH.oct=clamp((CH.oct||0)+k,-2,2);chSave();chordSync();chordHearNow();drawRoll();};
+const chOct=k=>{if(CH.abs){const kd=chKind(),B=BAND[kd];CH.band={...CH.band,[kd]:clamp((CH.band[kd]??0)+k,B.lo,B.hi)};}else CH.oct=clamp((CH.oct||0)+k,-2,2);chSave();chordSync();chordHearNow();drawRoll();};
+$('#chAbs').addEventListener('change',e=>{CH.abs=e.target.checked;chSave();chordSync();chordHearNow();drawRoll();});
+$('#chAdd').addEventListener('click',chordAddNow);
 $('#chOctDn').addEventListener('click',()=>chOct(-1));
 $('#chOctUp').addEventListener('click',()=>chOct(1));
 $('#chRepl').addEventListener('change',e=>{CH.repl=e.target.checked;chSave();});
@@ -1773,8 +1804,15 @@ function chordStamp(s,t){
   const before=snap(),tr=S.tracks[active];
   if(CH.repl)tr.notes=tr.notes.filter(n=>n.s<s||n.s>=s+L);
   tr.notes.push(...ns);sel=null;commit(before);draw();
-  if(initAudio()){ctx.resume();const q=toneOf(tr),now=ctx.currentTime+.02;pbus.send.gain.value=SEND[tr.inst];setFx(pbus,q);for(const n of ns)if(n.s===s)voice(tr.inst,q,pbus.inp,n.p,now+(n.d||0)/1000,.8,n.v);}
+  if(!playing)playNotes(ns,s);
+  CH.cur=s+L<T?s+L:s;chordSync();
   note(`${chName()}를 ${barBeat(s)}부터 ${tr.name}에 찍었어요. Ctrl+Z로 되돌릴 수 있어요.`);
+}
+/* ＋ 추가 / Enter: at the beat you are hearing while the song plays, otherwise at the cursor (which then moves on by the chord length) */
+function chordAddNow(){
+  if(!CH.on)chordMode(true);
+  const T=total(),s=playing?(Math.round(heard()/4)*4)%T:clamp(CH.cur||0,0,T-1);
+  chordStamp(s,chTarget());
 }
 const chCol=e=>{const col=Math.floor((e.clientX-roll.getBoundingClientRect().left)/CW);return clamp(e.shiftKey?col:Math.floor(col/4)*4,0,total()-1);};
 roll.addEventListener('pointerdown',e=>{
@@ -1788,14 +1826,15 @@ roll.addEventListener('pointermove',e=>{if(!CH.on||CH.touch)return;const h=hit(e
 roll.addEventListener('pointerup',e=>{if(!CH.on||!CH.touch)return;e.stopImmediatePropagation();const t=CH.touch;CH.touch=null;if(Math.hypot(e.clientX-t.x0,e.clientY-t.y0)<8)chordStamp(t.s,t.p);},{capture:true});
 roll.addEventListener('pointerleave',()=>{if(CH.on&&CH.hover){CH.hover=null;drawRoll();}});
 function chordGhost(g){
-  if(!CHREADY||!CH.on||!CH.hover)return;const h=CH.hover,ns=chordNotes(h.s,h.p);if(!ns.length)return;
+  if(!CHREADY||!CH.on)return;const h=CH.hover||{s:clamp(CH.cur||0,0,total()-1),p:chTarget(),cursor:true},ns=chordNotes(h.s,h.p);if(!ns.length)return;
+  if(h.cursor)g.globalAlpha=.6;
   const L=Math.min(CH.len,total()-h.s);dashRect(g,h.s*CW,0,L*CW,NR*RH);
   g.fillStyle=P['k'+(active+1)];g.globalAlpha=.55;for(const n of ns){rr(g,n.s*CW+1,(HIGH-n.p)*RH+1,n.l*CW-2,RH-2,3);g.fill();}g.globalAlpha=1;
-  g.fillStyle=P.ink;g.font='700 13px Barlow, sans-serif';g.textAlign='left';g.textBaseline='top';g.fillText(chName()+(CH.oct?` (${CH.oct>0?'+':''}${CH.oct} 옥타브)`:'')+(CH.dbl?' · 옥타브 겹침':''),h.s*CW+4,4);
+  g.fillStyle=P.ink;g.font='700 13px Barlow, sans-serif';g.textAlign='left';g.textBaseline='top';g.fillText((h.cursor?'Enter ▶ ':'')+chName()+(CH.abs?` (${pname(ns.reduce((m,n)=>Math.min(m,n.p),99))}~)`:CH.oct?` (${CH.oct>0?'+':''}${CH.oct} 옥타브)`:'')+(CH.dbl?' · 옥타브 겹침':''),h.s*CW+4,4);g.globalAlpha=1;
 }
 chordSync();
 CHREADY=true;
-if(/debug/.test(location.search))window.__chDbg={CH,CQ,chordVoicing,chordNotes,chName,chordSync,swingOff,kbuf,chKind,lastGuitar:()=>bestFr,hearNote:p=>{if(!initAudio())return;ctx.resume();const tr=S.tracks[active];voice(tr.inst,toneOf(tr),pbus.inp,p,ctx.currentTime+.02,1.4,.8);},total:()=>total(),setActive:i=>selectTrack(i)};
+if(/debug/.test(location.search))window.__chDbg={CH,CQ,absBass,chordAddNow,chordVoicing,chordNotes,chName,chordSync,swingOff,kbuf,chKind,lastGuitar:()=>bestFr,hearNote:p=>{if(!initAudio())return;ctx.resume();const tr=S.tracks[active];voice(tr.inst,toneOf(tr),pbus.inp,p,ctx.currentTime+.02,1.4,.8);},total:()=>total(),setActive:i=>selectTrack(i)};
 /* ---------- audio → notes. Everything runs in this browser: the file is decoded, analysed and dropped here, never uploaded.
    Pitched tracks use Spotify's Basic Pitch (Apache-2.0, TensorFlow.js, loaded on first use).
    Drums use a small onset detector (kick / snare / hat by frequency band). BPM and beat phase come from an onset envelope. */
