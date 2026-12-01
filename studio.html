@@ -898,6 +898,7 @@ function bassSampVoice(q,out,p,t,dur,v,a){
   end=Math.min(t+(b.duration-off)/rate,end);s.start(t,off);s.stop(end);hold(s,end);
 }
 function voice(inst,q,out,p,t,dur,v,a){
+  if(window.__voiceLog)window.__voiceLog.push([inst,p,+t.toFixed(4),+dur.toFixed(4),v]);
   if(inst==='grand')return grandVoice(q,out,p,t,dur,v);
   if(inst==='ebass')return bassSampVoice(q,out,p,t,dur,v,a);
   if(isBufInst(inst))return bufVoice(getBuf(inst,p,q),out,t,dur,v,q.release/1000,inst==='piano'?null:a,q.scrape||0);
@@ -1632,6 +1633,9 @@ const CH={on:false,root:9,q:'m',bass:-1,pat:'block',len:16,gap:2,voi:'auto',oct:
 try{const st=JSON.parse(localStorage.getItem('note-sketchpad-chord')||'{}');if(st.lh&&!st.dbl)st.dbl='bass';delete st.lh;Object.assign(CH,st,{on:false,hover:null});}catch(e){}
 const chSave=()=>{try{const {on,hover,...k}=CH;localStorage.setItem('note-sketchpad-chord',JSON.stringify(k));}catch(e){}};
 const chQ=()=>CQ.find(x=>x[0]===CH.q)||CQ[0];
+const chFifth=()=>{const iv=chQ()[2];return iv.includes(7)?7:iv.includes(6)?6:iv.includes(8)?8:7;},chBpc=()=>CH.bass>=0?CH.bass:CH.root;
+/* a bass note under 'top': the nearest one below, or an octave lower when it would sit too close to the chord (only if that still fits) */
+const under=(top,pc)=>{let b=top-1;while(b>=LOW&&b%12!==pc)b--;if(b<LOW)return null;if(top-b<5&&b-12>=LOW)b-=12;return b;};
 const chName=()=>NAMES[CH.root]+CH.q.replace('b5','♭5')+(CH.bass>=0&&CH.bass!==CH.root?'/'+NAMES[CH.bass]:'');
 function chKind(){if(CH.voi!=='auto')return CH.voi;const inst=S.tracks[active].inst;return inst==='guitar'?'guitar':['ebass','ebassks','bass'].includes(inst)?'bass':'keys';}
 const near=(pc,t,lo,hi)=>{let best=null;for(let p=lo;p<=hi;p++)if(p%12===pc&&(best===null||Math.abs(p-t)<Math.abs(best-t)))best=p;return best;};
@@ -1642,15 +1646,17 @@ function keysVoicing(t){
     for(let o=0;o<=9;o++){const ps=shape.map(x=>CH.root+12*o+x);if(ps[0]<LOW||ps[ps.length-1]>HIGH)continue;
       const c=ps.reduce((a,b)=>a+b,0)/ps.length,sc=Math.abs(c-t)+(k?.3:0);if(sc<bs){bs=sc;best=ps;}}}
   if(!best)return [];
-  const bpc=CH.bass>=0?CH.bass:-1;
-  if(bpc>=0){let b=best[0]-1;while(b>=LOW&&b%12!==bpc)b--;if(b>=LOW&&best[0]-b<5)b-=12;if(b>=LOW)best=[b,...best];}
+  if(CH.bass>=0){let b=under(best[0],CH.bass);if(b===null&&best[best.length-1]+12<=HIGH){best=best.map(p=>p+12);b=under(best[0],CH.bass);}if(b!==null)best=[b,...best];}
   return best;
 }
 /* guitar: search 4-fret windows on a standard-tuned neck for a contiguous 4–6 string shape with the bass on the lowest string */
+let bestFr=null;
 function guitarVoicing(t){
+  bestFr=null;
   const q=chQ()[2],pcs=new Set(q.map(i=>(CH.root+i)%12)),bpc=CH.bass>=0?CH.bass:CH.root,allow=new Set([...pcs,bpc]);
-  const need=[...new Set(q.filter(i=>!(i===7&&q.length>=4)).map(i=>(CH.root+i)%12))];
+  let need=[...new Set(q.filter(i=>!(i===7&&q.length>=4)).map(i=>(CH.root+i)%12))];
   let best=null,bs=-1e9;
+  for(let pass=0;pass<2&&!best;pass++){if(pass)need=need.filter(x=>!(CH.bass>=0&&x===CH.root)&&x!==(CH.root+14)%12);
   for(let pos=0;pos<=12;pos++){
     const frets=GSTR.map(o=>{const a=[];if(pos<=4&&allow.has(o%12))a.push(0);for(let f=Math.max(1,pos);f<=pos+3;f++)if(allow.has((o+f)%12))a.push(f);return a;});
     for(let b=0;b<=2;b++){
@@ -1666,23 +1672,24 @@ function guitarVoicing(t){
             if(new Set(ps).size!==ps.length)return;
             if(fretted.length>4){const mf=Math.min(...fretted),bs0=fr.findIndex(f=>f===mf);if(fr.slice(bs0).some(f=>f===0)||1+fretted.filter(f=>f>mf).length>4)return;}
             const sc=ps.length*1.2+(pos<=3?opens*.6:-opens)-span*.4-pos*.15-Math.abs(avg-t)*.4;
-            if(sc>bs){bs=sc;best=ps;}return;}
+            if(sc>bs){bs=sc;best=ps;bestFr={b,fr};}return;}
           for(const f of rest[i])walk(i+1,acc.concat(f));
         };
         walk(0,[]);
       }
     }
   }
+  }
   return best||keysVoicing(t);
 }
 function bassRoot(t){return near(CH.bass>=0?CH.bass:CH.root,clamp(t,LOW,55),LOW,60);}
-function baseVoicing(t){const k=chKind();if(k==='guitar')return guitarVoicing(t);if(k==='bass'){const r=bassRoot(t);return r==null?[]:[r,r+7,r+12].filter(p=>p<=HIGH);}return keysVoicing(t);}
+function baseVoicing(t){const k=chKind();if(k==='guitar')return guitarVoicing(t);if(k==='bass'){const b=bassRoot(t);if(b==null)return [];let r=b;while(r%12!==CH.root)r++;const f=r+chFifth();return [...new Set(CH.bass>=0?[b,r,f]:[b,f,b+12])].filter(p=>p<=HIGH).sort((x,y)=>x-y);}return keysVoicing(t);}
 /* octave shift moves the whole voicing; doubling adds the bass below and/or the top (or the whole chord) an octave up */
 function chordVoicing(t){
   let V=baseVoicing(t).map(p=>p+12*(CH.oct||0));if(!V.length)return V;
   if(chKind()!=='bass'&&CH.dbl){
     const add=[],lo=V[0],hi=V[V.length-1],bpc=CH.bass>=0?CH.bass:CH.root;
-    if(CH.dbl==='bass'||CH.dbl==='both'){let b=lo-1;while(b>=LOW&&b%12!==bpc)b--;if(lo-b<5)b-=12;add.push(b);}
+    if(CH.dbl==='bass'||CH.dbl==='both'){const b=under(lo,bpc);if(b!==null)add.push(b);}
     if(CH.dbl==='top'||CH.dbl==='both')add.push(hi+12);
     if(CH.dbl==='all')add.push(...V.map(p=>p+12));
     V=V.concat(add);
@@ -1690,9 +1697,10 @@ function chordVoicing(t){
   return [...new Set(V)].filter(p=>p>=LOW&&p<=HIGH).sort((a,b)=>a-b);
 }
 /* notes for one stamp at step s */
-function chordNotes(s,t){
-  const T=total(),L=Math.min(CH.len,T-s),end=s+L,V=chordVoicing(t),out=[];if(L<=0||!V.length)return out;
-  const kind=chKind(),solo=kind==='bass'?[V[0]]:V,root=V[0];
+function chordNotes(s,t,T0){
+  const T=T0||total(),L=Math.min(CH.len,T-s),end=s+L,V=chordVoicing(t),out=[];if(L<=0||!V.length)return out;
+  const kind=chKind(),solo=kind==='bass'?[V[0]]:V,bpc=chBpc(),root=V[0]%12===bpc?V[0]:(under(V[0],bpc)??V[0]),fpc=(CH.root+chFifth())%12;
+  let fifth=root+1;while(fifth%12!==fpc)fifth++;
   const add=(p,st,l,v,d)=>{if(st<end&&p>=LOW&&p<=HIGH)out.push({p,s:st,l:Math.max(1,Math.min(l,end-st)),v:+clamp(v,.05,1).toFixed(2),...(d?{d}:{})});};
   const strum=(st,l,dir,v)=>{const ps=dir>0?solo:solo.slice(-4).reverse();ps.forEach((p,i)=>add(p,st,l,dir>0?v:v*.8,Math.min(120,i*STRUM)));};
   const ring=seq=>{seq.forEach(([p,st,v],i)=>{let nx=end;for(let j=i+1;j<seq.length;j++)if(seq[j][0]===p){nx=seq[j][1];break;}add(p,st,nx-st,v);});};
@@ -1703,14 +1711,34 @@ function chordNotes(s,t){
   else if(P==='rhythm'){const R=[[0,1],[4,1],[6,-1],[10,-1],[12,1],[14,-1]],hits=[];for(let b=s;b<end;b+=16)for(const [o,d] of R)if(b+o<end)hits.push([b+o,d]);hits.forEach(([st,d],i)=>strum(st,(i+1<hits.length?hits[i+1][0]:end)-st,d,(st-s)%4===0?.85:.7));}
   else if(P==='eighth'){for(let st=s;st<end;st+=2)strum(st,2,1,(st-s)%4===0?.85:.68);}
   else if(P==='arpUp'||P==='arpDown'||P==='arpUD'){const up=V,seq0=P==='arpUp'?up:P==='arpDown'?[...up].reverse():up.concat(up.slice(1,-1).reverse()),seq=[];for(let k=0,st=s;st<end;k++,st+=g)seq.push([seq0[k%seq0.length],st,k%seq0.length?.7:.85]);ring(seq);}
-  else if(P==='finger'){const top=V.slice(-3),alt=V.length>3?V[1]:V[0],seq=[];for(let k=0,st=s;st<end;k++,st+=g){if(k%2===0)seq.push([(k/2)%2?alt:root,st,.85]);else seq.push([top[((k-1)/2)%top.length],st,.65]);}ring(seq);}
+  else if(P==='finger'){const top=V.slice(-3),alt=fifth<=HIGH?fifth:root,seq=[];for(let k=0,st=s;st<end;k++,st+=g){if(k%2===0)seq.push([(k/2)%2?alt:root,st,.85]);else seq.push([top[((k-1)/2)%top.length],st,.65]);}ring(seq);}
   else if(P==='root')add(root,s,L,.85);
   else if(P==='root8'){for(let st=s;st<end;st+=2)add(root,st,2,(st-s)%4===0?.88:.7);}
-  else if(P==='root5'){for(let st=s,k=0;st<end;st+=4,k++)add(k%2&&root+7<=HIGH?root+7:root,st,4,.85);}
+  else if(P==='root5'){for(let st=s,k=0;st<end;st+=4,k++)add(k%2&&fifth<=HIGH?fifth:root,st,4,.85);}
   return out;
 }
+const chTarget=()=>CH.hover?CH.hover.p:Number.isFinite(CH.lastP)?CH.lastP:chKind()==='bass'?40:60;
+/* 들어 보기: the chosen pattern over the chosen length at the song's BPM and swing, on the active track's sound; press again to stop */
+let chPrev=null;
+function chordStop(){
+  if(!chPrev)return;const {g,timer}=chPrev;chPrev=null;clearTimeout(timer);
+  try{g.gain.cancelScheduledValues(ctx.currentTime);g.gain.setTargetAtTime(0,ctx.currentTime,.02);setTimeout(()=>{try{g.disconnect();}catch(e){}},300);}catch(e){}
+  $('#chHear').textContent='들어 보기';$('#chHear').setAttribute('aria-pressed','false');
+}
+function chordPlay(){
+  if(chPrev){chordStop();return;}
+  if(!initAudio())return;ctx.resume();
+  const tr=S.tracks[active],q=toneOf(tr),ns=chordNotes(0,chTarget(),CH.len);if(!ns.length){note('이 높이에는 코드가 들어가지 않아요.');return;}
+  const g=ctx.createGain();g.connect(pbus.inp);pbus.send.gain.value=SEND[tr.inst];setFx(pbus,q);
+  const sd=60/S.bpm/4,t0=ctx.currentTime+.05;
+  for(const n of ns)voice(tr.inst,q,g,n.p,t0+(n.s+swingOff(n.s))*sd+(n.d||0)/1000,n.l*sd,n.v);
+  chPrev={g,timer:setTimeout(()=>{chPrev=null;$('#chHear').textContent='들어 보기';$('#chHear').setAttribute('aria-pressed','false');},(CH.len*sd+.4)*1000)};
+  $('#chHear').textContent='■ 멈춤';$('#chHear').setAttribute('aria-pressed','true');
+}
+/* quick check when the chord itself changes: restart a running pattern preview, otherwise one short hit */
+function chordHearNow(){if(chPrev){chordStop();chordPlay();}else chordHear();}
 function chordHear(){
-  if(!initAudio())return;ctx.resume();const t=S.tracks[active],q=toneOf(t),V=chordVoicing(chKind()==='bass'?40:60),solo=chKind()==='bass'?V.slice(0,1):V,now=ctx.currentTime+.02;
+  if(!initAudio())return;ctx.resume();const t=S.tracks[active],q=toneOf(t),V=chordVoicing(chTarget()),solo=chKind()==='bass'?V.slice(0,1):V,now=ctx.currentTime+.02;
   pbus.send.gain.value=SEND[t.inst];setFx(pbus,q);solo.forEach((p,i)=>voice(t.inst,q,pbus.inp,p,now+i*(chKind()==='guitar'?STRUM/1000:0),.9,.75));
 }
 function chordSync(){
@@ -1722,23 +1750,24 @@ function chordSync(){
   const k=S?chKind():'keys';$('#chGapL').hidden=!/^arp|finger/.test(CH.pat);$('#chDblL').hidden=k==='bass';
   $('#chVoiNow').textContent=CH.voi==='auto'?`(${{keys:'건반',guitar:'기타',bass:'베이스'}[k]})`:'';
 }
-function chordMode(on){CH.on=on;CH.hover=null;if(on&&placing)endPlace();chordSync();drawRoll();if(on)note('코드를 고르고 롤을 클릭하면 그 박에 찍혀요. Esc로 끝내요.');}
+function chordMode(on){CH.on=on;CH.hover=null;if(!on)chordStop();if(on&&placing)endPlace();chordSync();drawRoll();if(on)note('코드를 고르고 롤을 클릭하면 그 박에 찍혀요. Esc로 끝내요.');}
 $('#chRoots').innerHTML=NAMES.map((n,i)=>`<button data-r="${i}">${n}</button>`).join('');
 $('#chQs').innerHTML=CQ.map(q=>`<button data-q="${q[0]}">${q[1]}</button>`).join('');
 $('#chBass').innerHTML='<option value="-1">없음</option>'+NAMES.map((n,i)=>`<option value="${i}">/${n}</option>`).join('');
 $('#chPat').innerHTML=CPAT.map(p=>`<option value="${p[0]}">${p[1]}</option>`).join('');
 $('#chB').addEventListener('click',()=>chordMode(!CH.on));
-$('#chRoots').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;CH.root=+b.dataset.r;chSave();chordSync();chordHear();drawRoll();});
-$('#chQs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;CH.q=b.dataset.q;chSave();chordSync();chordHear();drawRoll();});
+$('#chRoots').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;CH.root=+b.dataset.r;chSave();chordSync();chordHearNow();drawRoll();});
+$('#chQs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;CH.q=b.dataset.q;chSave();chordSync();chordHearNow();drawRoll();});
 for(const [id,key,cv] of [['#chBass','bass',Number],['#chPat','pat',String],['#chLen','len',Number],['#chGap','gap',Number],['#chVoi','voi',String]])
-  $(id).addEventListener('change',e=>{CH[key]=cv(e.target.value);chSave();chordSync();drawRoll();if(key==='bass'||key==='voi')chordHear();});
-$('#chDbl').addEventListener('change',e=>{CH.dbl=e.target.value;chSave();chordHear();drawRoll();});
-const chOct=k=>{CH.oct=clamp((CH.oct||0)+k,-2,2);chSave();chordSync();chordHear();drawRoll();};
+  $(id).addEventListener('change',e=>{CH[key]=cv(e.target.value);chSave();chordSync();drawRoll();if(key==='pat'||key==='gap'||key==='len'){chordStop();chordPlay();}else if(key==='bass'||key==='voi')chordHearNow();});
+$('#chDbl').addEventListener('change',e=>{CH.dbl=e.target.value;chSave();chordHearNow();drawRoll();});
+const chOct=k=>{CH.oct=clamp((CH.oct||0)+k,-2,2);chSave();chordSync();chordHearNow();drawRoll();};
 $('#chOctDn').addEventListener('click',()=>chOct(-1));
 $('#chOctUp').addEventListener('click',()=>chOct(1));
 $('#chRepl').addEventListener('change',e=>{CH.repl=e.target.checked;chSave();});
-$('#chHear').addEventListener('click',chordHear);
+$('#chHear').addEventListener('click',chordPlay);
 function chordStamp(s,t){
+  CH.lastP=t;
   const T=total(),L=Math.min(CH.len,T-s);if(L<=0)return;
   const ns=chordNotes(s,t);if(!ns.length){note('이 높이에는 코드가 들어가지 않아요. 조금 아래나 위를 눌러 주세요.');return;}
   const before=snap(),tr=S.tracks[active];
@@ -1755,7 +1784,7 @@ roll.addEventListener('pointerdown',e=>{
   if(e.pointerType==='touch'){CH.touch={x0:e.clientX,y0:e.clientY,s:chCol(e),p:h.p};return;}
   if(e.button===0)chordStamp(chCol(e),h.p);
 },{capture:true});
-roll.addEventListener('pointermove',e=>{if(!CH.on||CH.touch)return;const h=hit(e);const hv=inGrid(h)?{s:chCol(e),p:h.p}:null;if(JSON.stringify(hv)!==JSON.stringify(CH.hover)){CH.hover=hv;drawRoll();}},{capture:true});
+roll.addEventListener('pointermove',e=>{if(!CH.on||CH.touch)return;const h=hit(e);const hv=inGrid(h)?{s:chCol(e),p:h.p}:null;if(hv)CH.lastP=hv.p;if(JSON.stringify(hv)!==JSON.stringify(CH.hover)){CH.hover=hv;drawRoll();}},{capture:true});
 roll.addEventListener('pointerup',e=>{if(!CH.on||!CH.touch)return;e.stopImmediatePropagation();const t=CH.touch;CH.touch=null;if(Math.hypot(e.clientX-t.x0,e.clientY-t.y0)<8)chordStamp(t.s,t.p);},{capture:true});
 roll.addEventListener('pointerleave',()=>{if(CH.on&&CH.hover){CH.hover=null;drawRoll();}});
 function chordGhost(g){
@@ -1766,7 +1795,7 @@ function chordGhost(g){
 }
 chordSync();
 CHREADY=true;
-if(/debug/.test(location.search))window.__chDbg={CH,chordVoicing,chordNotes,chName,chordSync,swingOff,kbuf};
+if(/debug/.test(location.search))window.__chDbg={CH,CQ,chordVoicing,chordNotes,chName,chordSync,swingOff,kbuf,chKind,lastGuitar:()=>bestFr,hearNote:p=>{if(!initAudio())return;ctx.resume();const tr=S.tracks[active];voice(tr.inst,toneOf(tr),pbus.inp,p,ctx.currentTime+.02,1.4,.8);},total:()=>total(),setActive:i=>selectTrack(i)};
 /* ---------- audio → notes. Everything runs in this browser: the file is decoded, analysed and dropped here, never uploaded.
    Pitched tracks use Spotify's Basic Pitch (Apache-2.0, TensorFlow.js, loaded on first use).
    Drums use a small onset detector (kick / snare / hat by frequency band). BPM and beat phase come from an onset envelope. */
