@@ -15,7 +15,7 @@
    COLOUR aluminium grey ground, black ink, signal orange for play and playhead; cobalt, magenta, mustard tracks
    TYPE   Barlow Semi Condensed 600 for the name, Barlow + Noto Sans KR for everything else
    LAYOUT laptop: title, transport and scope in one row, track strip, roll fills the height, drums under it; phone: stacked, roll 420px tall */
-:root{color-scheme:light dark;
+:root{color-scheme:light dark;--labw:88px;
 --bg:light-dark(#e4e3de,#17181a);
 --plate:light-dark(#f5f5f2,#212226);
 --ink:light-dark(#121315,#ecebe6);
@@ -187,14 +187,14 @@ body.focus h1{font-size:24px}
 .sm:disabled{opacity:.45;cursor:default}
 .sm[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#121315}
 .rrow{position:sticky;top:0;z-index:3;display:flex;width:max-content;background:var(--plate);border-bottom:1px solid var(--edge)}
-.corner{position:sticky;left:0;z-index:4;width:76px;height:24px;flex:none;background:var(--plate);border-right:1px solid var(--edge);font-size:13px;color:var(--mut);display:flex;align-items:center;padding-left:8px}
+.corner{position:sticky;left:0;z-index:4;width:var(--labw);height:24px;flex:none;background:var(--plate);border-right:1px solid var(--edge);font-size:13px;color:var(--mut);display:flex;align-items:center;padding-left:8px}
 #ruler{display:block;cursor:pointer}
 .placing #grid,.placing #dgrid,.placing #ruler{cursor:copy!important}
 .rs{flex:1 1 0;min-height:200px}
 .inner{display:flex;width:max-content}
 .keys,.dlab{position:sticky;left:0;z-index:2;flex:none}
-.dlab{display:flex;flex-direction:column;width:92px;background:var(--plate);border-right:1px solid var(--edge)}
-.dlab button{height:26px;border:0;border-bottom:1px solid var(--edge);background:none;text-align:left;padding:0 10px;font-size:14px;font-weight:500;white-space:nowrap}
+.dlab{display:flex;flex-direction:column;width:var(--labw);background:var(--plate);border-right:1px solid var(--edge)}
+.dlab button{height:26px;border:0;border-bottom:1px solid var(--edge);background:none;text-align:left;padding:0 2px 0 8px;overflow:hidden;font-size:14px;font-weight:500;white-space:nowrap}
 .dlab button:last-child{border-bottom:0}
 .dlab button:hover{background:var(--bg)}
 .gw{position:relative;flex:none}
@@ -544,7 +544,8 @@ textarea{width:100%;height:220px;border:1px solid var(--edge);border-radius:8px;
 <script>
 {
 const $=s=>document.querySelector(s);
-const LOW=28,HIGH=84,NR=HIGH-LOW+1,KW=76,DRH=26;
+/* KW = width of the left label column; the piano keys, the 마디 corner and the drum names share it so beat lines line up across panes */
+const LOW=28,HIGH=84,NR=HIGH-LOW+1,KW=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--labw'))||88,DRH=26;
 let RH=16,focusMode=false,ghostOn=false,saveZoom=null;
 const NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
 const INST={grand:'Grand piano (Salamander 샘플)',piano:'Piano (stiff string 합성)',epiano:'E-piano (FM)',guitar:'Guitar (Karplus-Strong)',ebass:'Electric bass (Karoryfer 샘플)',ebassks:'Electric bass (Karplus-Strong 합성)',synth:'Synth lead',bass:'Synth bass'};
@@ -1201,7 +1202,9 @@ function drawRuler(){
   g.fillStyle=P.ink;g.font='600 13px Barlow, sans-serif';g.textBaseline='middle';g.textAlign='left';
   for(let b=0;b<S.bars;b++)g.fillText(String(b+1),b*16*CW+5,RUH/2+1);
 }
-function draw(){drawRuler();drawRoll();drawKeys();drawDrums();rollHead();if(!playing){if(pausedAt!=null&&pausedAt>=total()){pausedAt=null;document.body.classList.remove('paused');setPlayBtn();}if(pausedAt!=null){const tr=`translateX(${pausedAt*CW}px)`;ph1.style.transform=tr;ph2.style.transform=tr;}showPos(pausedAt!=null?pausedAt:0);}}
+/* the roll has a vertical scrollbar and the drum pane usually not, so pad the drum pane by the difference: both then scroll to the same last beat */
+function alignDs(){const d=ds.clientWidth-rs.clientWidth,el=ds.firstElementChild;if(el)el.style.paddingRight=d>0?d+'px':'';}
+function draw(){drawRuler();drawRoll();drawKeys();drawDrums();alignDs();rollHead();if(!playing){if(pausedAt!=null&&pausedAt>=total()){pausedAt=null;document.body.classList.remove('paused');setPlayBtn();}if(pausedAt!=null){const tr=`translateX(${pausedAt*CW}px)`;ph1.style.transform=tr;ph2.style.transform=tr;}showPos(pausedAt!=null?pausedAt:0);}}
 /* scroll the roll so the active track's notes sit in the middle of the view */
 function focusTrack(){
   const ns=S.tracks[active].notes;let lo=60,hi=72;
@@ -1371,6 +1374,7 @@ dg.addEventListener('pointerup',endPaint);
 dg.addEventListener('pointercancel',endPaint);
 rs.addEventListener('scroll',()=>{if(ds.scrollLeft!==rs.scrollLeft)ds.scrollLeft=rs.scrollLeft;});
 ds.addEventListener('scroll',()=>{if(rs.scrollLeft!==ds.scrollLeft)rs.scrollLeft=ds.scrollLeft;});
+if(window.ResizeObserver){const ro=new ResizeObserver(()=>alignDs());ro.observe(rs);ro.observe(ds);}
 
 /* keyboard */
 document.addEventListener('keydown',e=>{
