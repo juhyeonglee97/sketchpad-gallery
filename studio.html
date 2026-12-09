@@ -102,6 +102,13 @@ body.focus .secbar{display:none}
 .choices .btn:hover{border-color:var(--ink)}
 .banner{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:25;background:var(--ink);color:var(--plate);border-radius:10px;padding:8px 10px 8px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;width:max-content;max-width:92vw}
 .banner .sm{color:var(--plate);border-color:color-mix(in srgb,var(--plate) 45%,transparent)}
+.mp3box{position:fixed;right:12px;bottom:12px;z-index:60;width:min(360px,calc(100vw - 24px));background:var(--plate);border:1px solid var(--edge);border-radius:10px;padding:10px 12px;box-shadow:0 6px 24px rgb(0 0 0/.25)}
+.mp3box[hidden]{display:none}
+.mp3hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mp3box p{margin:6px 0;font-size:14px;color:var(--mut)}
+.mp3box audio{width:100%;margin:4px 0}
+.mp3box #mp3Save{width:100%;justify-content:center;margin-top:4px}
+.mp3box a{display:block;font-size:14px;color:var(--ink);word-break:break-all}
 .btn{height:44px;padding:0 14px;border:1px solid var(--edge);background:var(--plate);border-radius:8px;display:inline-flex;align-items:center;gap:8px;font-weight:500;white-space:nowrap}
 .btn:hover{border-color:var(--bar)}
 .btn:disabled{opacity:.45;cursor:default;border-color:var(--edge)}
@@ -322,6 +329,7 @@ textarea{width:100%;height:220px;border:1px solid var(--edge);border-radius:8px;
     <label class="fld swf"><span>Swing</span><select id="swingG" aria-label="스윙 단위" title="어느 음표를 뒤로 밀지"><option value="8">8분</option><option value="16">16분</option></select><input id="swing" type="range" min="0" max="100" step="1" aria-label="스윙 양"><output id="swingOut"></output></label>
     <button class="btn ico" id="undo" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3L1.5 6.5 5 10M2 6.5h7.5a4 4 0 010 8H7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="btn ico" id="redo" title="다시 실행 (Ctrl+Shift+Z)" aria-label="다시 실행"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3l3.5 3.5L11 10M14 6.5H6.5a4 4 0 000 8H9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="btn" id="mp3B" title="곡 전체를 MP3로 저장 (Mute·Solo 상태 그대로)"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2v8M4.5 6.5L8 10l3.5-3.5M2.5 13.5h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>MP3</button>
     <div class="scope"><canvas id="scope"></canvas><span>Waveform</span></div>
   </div>
 </header>
@@ -432,6 +440,7 @@ textarea{width:100%;height:220px;border:1px solid var(--edge);border-radius:8px;
   </div>
 </section>
 
+<div class="mp3box" id="mp3Box" hidden role="region" aria-label="MP3 저장"><div class="mp3hd"><b>MP3 저장</b><button class="sm" id="mp3X" aria-label="닫기">닫기</button></div><p id="mp3Msg" role="status"></p><audio id="mp3Audio" controls hidden></audio><button class="btn" id="mp3Save" hidden></button><a id="mp3Link" hidden></a></div>
 <footer class="foot">
   <div class="help">
     <span><kbd>클릭</kbd> 노트 추가</span>
@@ -450,7 +459,7 @@ textarea{width:100%;height:220px;border:1px solid var(--edge);border-radius:8px;
     <span>선택 후 <kbd>Delete</kbd> 삭제, 화살표로 이동</span>
     <span>터치: 탭으로 추가·삭제</span>
   </div>
-  <p class="credit">Grand piano 샘플: Salamander Grand Piano V3, Alexander Holm (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>). 드럼 샘플: Versilian Community Sample Library (CC0). 베이스 샘플: Karoryfer Black and Blue Basses (CC0). 오디오→노트: Basic Pitch, Spotify (<a href="vendor/LICENSE-basic-pitch.txt">Apache-2.0</a>).</p>
+  <p class="credit">Grand piano 샘플: Salamander Grand Piano V3, Alexander Holm (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>). 드럼 샘플: Versilian Community Sample Library (CC0). 베이스 샘플: Karoryfer Black and Blue Basses (CC0). MP3 인코더: lamejs, <a href="https://lame.sourceforge.net">LAME</a> (LGPL). 오디오→노트: Basic Pitch, Spotify (<a href="vendor/LICENSE-basic-pitch.txt">Apache-2.0</a>).</p>
   <details id="jd">
     <summary>노트 데이터 (JSON) 보기·붙여넣기</summary>
     <div class="jbox">
@@ -721,6 +730,14 @@ function initAudio(){
   const AC=window.AudioContext||window.webkitAudioContext;
   if(!AC){say('이 브라우저는 Web Audio를 지원하지 않아요.');return false;}
   try{ctx=new AC({latencyHint:'interactive'});}catch(e){say('오디오를 시작하지 못했어요.');return false;}
+  buildGraph();
+  if(S&&S.tracks.some(t=>t.inst==='grand'))loadGrand();
+  if(S&&S.tracks.some(t=>t.inst==='ebass'))loadBass();
+  if(S&&S.drums.kit==='acoustic')loadKit();
+  return true;
+}
+/* the whole mix chain (buses → reverb → gate → master → compressor → clipper → out) on the current ctx; MP3 export rebuilds it on an OfflineAudioContext */
+function buildGraph(){
   master=ctx.createGain();master.gain.value=.7;
   const comp=ctx.createDynamicsCompressor();
   comp.threshold.value=-6;comp.knee.value=3;comp.ratio.value=12;comp.attack.value=.003;comp.release.value=.15;
@@ -730,13 +747,9 @@ function initAudio(){
   gate.connect(master);master.connect(comp);comp.connect(clip);clip.connect(analyser);analyser.connect(ctx.destination);
   reverb=ctx.createConvolver();reverb.buffer=makeIR(2.4);reverb.connect(gate);
   const n=ctx.sampleRate;noiseBuf=ctx.createBuffer(1,n,n);const nd=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)nd[i]=Math.random()*2-1;
-  for(let i=0;i<NTR;i++)buses.push(makeBus(true));
+  buses.length=0;for(let i=0;i<NTR;i++)buses.push(makeBus(true));
   dbus=makeBus();pbus=makeBus(true);pbus.out.gain.value=.8;
   applyMix();
-  if(S&&S.tracks.some(t=>t.inst==='grand'))loadGrand();
-  if(S&&S.tracks.some(t=>t.inst==='ebass'))loadBass();
-  if(S&&S.drums.kit==='acoustic')loadKit();
-  return true;
 }
 function makeBus(fx){
   const inp=ctx.createGain(),out=ctx.createGain(),send=ctx.createGain(),bus={inp,out,send};
@@ -2057,6 +2070,113 @@ $('#aiGo').addEventListener('click',async()=>{
   }catch(err){aiProg(null);aiSay(/load|lib/.test(String(err&&err.message))?'채보 모델을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.':'분석하다 문제가 생겼어요. 다른 파일이나 더 짧은 구간으로 해 보세요.',true);console.error(err);}
   AI.busy=false;aiSyncGo();
 });
+/* MP3 export: render the song offline through the same instruments and mix chain as playback, then encode with lamejs (LAME, LGPL) */
+const LAMEJS='vendor/lame.min.js',MP3_SR=44100,MP3_KBPS=192;
+let exporting=false,lameP=null,mp3Url=null,DL=null;
+/* inside the Claude artifact viewer, plain download links are blocked and .mp3 is not a savable type there, so the file goes out as a .zip through the viewer's save; elsewhere (gallery studio) a normal download */
+if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{DL=d;},()=>{});
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+/* one file, stored (MP3 is already compressed); UTF-8 name flag so Korean titles survive */
+function zip1(name,u){
+  const nm=new TextEncoder().encode(name),crc=crc32(u),d=new Date(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  const lh=new DataView(new ArrayBuffer(30)),ch=new DataView(new ArrayBuffer(46)),ed=new DataView(new ArrayBuffer(22));
+  [[0,0x04034b50,4],[4,20,2],[6,0x0800,2],[8,0,2],[10,tm,2],[12,dt,2],[14,crc,4],[18,u.length,4],[22,u.length,4],[26,nm.length,2],[28,0,2]].forEach(([o,v,n])=>n===4?lh.setUint32(o,v,true):lh.setUint16(o,v,true));
+  [[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0x0800,2],[10,0,2],[12,tm,2],[14,dt,2],[16,crc,4],[20,u.length,4],[24,u.length,4],[28,nm.length,2],[30,0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,0,4]].forEach(([o,v,n])=>n===4?ch.setUint32(o,v,true):ch.setUint16(o,v,true));
+  const cdOff=30+nm.length+u.length;
+  [[0,0x06054b50,4],[4,0,2],[6,0,2],[8,1,2],[10,1,2],[12,46+nm.length,4],[16,cdOff,4],[20,0,2]].forEach(([o,v,n])=>n===4?ed.setUint32(o,v,true):ed.setUint16(o,v,true));
+  return new Blob([lh,nm,u,ch,nm,ed],{type:'application/zip'});
+}
+function loadLame(){
+  if(window.lamejs)return Promise.resolve();
+  return lameP=lameP||new Promise((ok,no)=>{const s=document.createElement('script');s.src=LAMEJS;s.onload=()=>ok();s.onerror=()=>{lameP=null;no(new Error('MP3 인코더를 불러오지 못했어요'));};document.head.appendChild(s);});
+}
+function mp3Name(){
+  let t='';try{const w=JSON.parse(localStorage.getItem('ms-work')||'null');if(w&&w.title)t=w.title;}catch(e){}
+  if(!t){const dt=document.title.split(' · ')[0];if(dt&&!/스튜디오|새 스케치|Note Sketchpad/.test(dt))t=dt;}
+  t=(t||'note-sketch').replace(/[\\/:*?"<>|]+/g,' ').trim().slice(0,60)||'note-sketch';
+  const sol=S.tracks.filter(x=>x.solo).map(x=>x.name);if(S.drums.solo)sol.push('Drums');
+  return `${t}${sol.length?' ('+sol.join('+')+' solo)':''} ${S.bpm}bpm.mp3`;
+}
+async function renderSong(){
+  const loads=[];
+  if(S.tracks.some(t=>t.inst==='grand'))loads.push(loadGrand());
+  if(S.tracks.some(t=>t.inst==='ebass'))loads.push(loadBass());
+  if(S.drums.kit==='acoustic')loads.push(loadKit());
+  await Promise.all(loads.filter(Boolean).map(p=>p.catch(()=>{})));
+  for(const w of neededBufs())getBuf(w[0],w[2],w[1]);       /* string-model notes are rendered once, on the live context */
+  const sd=stepDur(),T=total(),lead=.1,tail=3.2,dur=lead+T*sd+tail,oc=new OfflineAudioContext(2,Math.ceil(dur*MP3_SR),MP3_SR);
+  /* Notes are scheduled a window at a time, like live playback does; creating every node up front makes the render many times slower.
+     Each scheduling pass swaps the engine onto the offline context, builds/reuses its graph, schedules synchronously, then swaps back,
+     so live playback and previews are never touched. */
+  const WIN=2,keep=()=>({ctx,master,gate,analyser,reverb,noiseBuf,dbus,pbus,lastOpen,live,bs:buses.slice()});
+  const put=g=>{({ctx,master,gate,analyser,reverb,noiseBuf,dbus,pbus,lastOpen,live}=g);buses.length=0;buses.push(...g.bs);};
+  let G=null,next=0;
+  const schedule=until=>{
+    const k=keep();
+    try{
+      if(G)put(G);else{ctx=oc;live=[];lastOpen=null;buildGraph();}
+      live=[];
+      for(;next<T&&lead+next*sd<until;next++)fire(next,lead+(next+swingOff(next))*sd,sd);
+      G=keep();G.live=[];
+    }finally{put(k);}
+  };
+  if(typeof oc.suspend==='function'){
+    schedule(2*WIN);
+    for(let t=WIN;t<dur-WIN;t+=WIN){const u=t;oc.suspend(u).then(()=>{schedule(u+2*WIN);oc.resume();});}
+  }else schedule(Infinity);
+  return oc.startRendering();
+}
+/* where the sound has died away: last sample above -66 dB, plus half a second (empty bars at the end are not kept) */
+function soundEnd(buf){
+  const L=buf.getChannelData(0),R=buf.getChannelData(1);let i=L.length-1;
+  while(i>0&&Math.abs(L[i])<5e-4&&Math.abs(R[i])<5e-4)i--;
+  return Math.min(L.length,i+Math.round(.5*buf.sampleRate));
+}
+async function encodeMp3(buf,prog,n){
+  await loadLame();
+  const enc=new lamejs.Mp3Encoder(2,buf.sampleRate,MP3_KBPS),L=buf.getChannelData(0),R=buf.getChannelData(1),B=1152,parts=[];n=n||L.length;
+  const toI16=(src,a,b)=>{const o=new Int16Array(b-a);for(let i=a;i<b;i++){const x=Math.max(-1,Math.min(1,src[i]));o[i-a]=x<0?x*32768:x*32767;}return o;};
+  for(let i=0,k=0;i<n;i+=B,k++){
+    const e=Math.min(n,i+B),m=enc.encodeBuffer(toI16(L,i,e),toI16(R,i,e));if(m.length)parts.push(m);
+    if(k%400===0){prog(Math.round(100*i/n));await new Promise(r=>setTimeout(r));}
+  }
+  const f=enc.flush();if(f.length)parts.push(f);
+  return new Blob(parts,{type:'audio/mpeg'});
+}
+async function exportMp3(){
+  if(exporting||!S)return;if(!initAudio())return;
+  const btn=$('#mp3B'),box=$('#mp3Box'),msg=$('#mp3Msg'),au=$('#mp3Audio'),ln=$('#mp3Link');
+  exporting=true;btn.disabled=true;if(playing)pause();
+  box.hidden=false;au.hidden=true;ln.hidden=true;$('#mp3Save').hidden=true;
+  const show=m=>{msg.textContent=m;say(m);};
+  try{
+    const t0=performance.now();show('MP3 만드는 중… 소리 렌더링');
+    const buf=await renderSong(),t1=performance.now();
+    show('MP3 만드는 중… 인코딩 0%');
+    const n=soundEnd(buf),blob=await encodeMp3(buf,p=>show(`MP3 만드는 중… 인코딩 ${p}%`),n);
+    if(mp3Url)URL.revokeObjectURL(mp3Url);mp3Url=URL.createObjectURL(blob);
+    const name=mp3Name(),sec=Math.round(n/buf.sampleRate),mmss=`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
+    au.src=mp3Url;au.hidden=false;
+    window.__mp3={size:blob.size,duration:n/buf.sampleRate,rendered:buf.duration,name,ms:Math.round(performance.now()-t0),renderMs:Math.round(t1-t0),peak:(()=>{let m=0;for(let c=0;c<2;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>m)m=a;}}return m;})()};
+    const sb=$('#mp3Save');
+    if(DL){
+      const zname=name.replace(/\.mp3$/i,'.zip'),zb=zip1(name,new Uint8Array(await blob.arrayBuffer()));
+      sb.textContent='⬇ 저장 ('+zname+')';sb.hidden=false;
+      sb.onclick=async()=>{try{const r=await DL.save({filename:zname,data:zb});msg.textContent=r.status==='saved'?'저장했어요. zip을 풀면 MP3가 들어 있어요.':'보냈어요.';}
+        catch(e){const c=e&&e.code;msg.textContent=c==='declined'?'저장을 취소했어요.':c==='rate_limited'?'저장 창이 이미 열려 있어요. 잠시 후 다시 눌러 주세요.':c==='host_unavailable'?'이 앱에서는 파일을 저장할 수 없어요. 브라우저나 컴퓨터에서 열어 주세요.':'여기서는 저장할 수 없어요. 갤러리 스튜디오에서 MP3로 저장해 보세요.';}};
+      show(`MP3 완성: ${mmss}, ${(blob.size/1048576).toFixed(1)} MB. 아래 저장 버튼을 누르면 MP3가 든 zip으로 저장돼요.`);
+    }else{
+      sb.hidden=true;ln.href=mp3Url;ln.download=name;ln.textContent='⬇ '+name;ln.hidden=false;
+      show(`MP3 완성: ${mmss}, ${(blob.size/1048576).toFixed(1)} MB. 내려받기가 안 열리면 아래 링크를 누르세요.`);
+      try{ln.click();}catch(e){}
+    }
+  }catch(e){show('MP3를 만들지 못했어요: '+(e&&e.message||e));}
+  finally{exporting=false;btn.disabled=false;}
+}
+$('#mp3B').addEventListener('click',exportMp3);
+$('#mp3X').addEventListener('click',()=>{$('#mp3Box').hidden=true;const a=$('#mp3Audio');a.pause();});
+
 /* theme + boot */
 const themeObs=new MutationObserver(()=>{readPal();draw();});
 themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
